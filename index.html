@@ -4,23 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SysML Studio : créer des diagrammes SysML facilement</title>
+  <link rel="icon" href="/icone.svg">
   <meta name="description" content="Éditeur SysML gratuit en ligne : écris quelques lignes, le diagramme se crée tout seul.">
   <style>
+@font-face { font-family: Archivo; src: url(/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 :root {
-  --bg: #f3f1ec;
+  --bg: #eef4f2;
   --panel: #ffffff;
-  --line: #e4dfd3;
-  --line-strong: #d6cfbf;
-  --text: #2a2620;
-  --muted: #7a7266;
-  --accent: #a86a12;
-  --accent-strong: #8d570b;
-  --accent-soft: #fbf1dc;
-  --accent-line: #ecd3a0;
-  --hover: #f6f2e8;
+  --line: #d5e1de;
+  --line-strong: #bfd0cd;
+  --text: #0d3336;
+  --muted: #4d6b6e;
+  --accent: #0b6b6b;
+  --accent-strong: #085252;
+  --accent-soft: #e2f1ef;
+  --accent-line: #a5cfca;
+  --hover: #eff6f4;
   --danger: #b83227;
   --radius: 7px;
-  font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  font-family: Archivo, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -241,6 +243,19 @@ select.inp { padding: 4px 5px; }
   .project-name { display: none; }
   .topbar { overflow-x: auto; }
 }
+@media (max-width: 1280px) { .topbar { overflow-x: auto; } .project-name { display: none; } }
+/* Téléphone : la palette et les propriétés laissent la place au diagramme */
+@media (max-width: 760px) {
+  html, body { overflow: hidden; }
+  body { grid-template-rows: 54px minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); height: 100dvh; }
+  .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  aside.right, .palette, #status, #sel-info, .coords, .statusbar .spacer, .brand span { display: none; }
+  .explorer { max-height: 9.5rem; }
+  .tb-btn { flex: 0 0 auto; } .labeled, #btn-ia { font-size: 13px; gap: 6px; }
+  .statusbar { justify-content: space-between; min-height: 40px; }
+  #ia .btn-row, #texte .btn-row { gap: 8px; } .modal-card { max-height: calc(100dvh - 24px); overflow: auto; }
+  .inp { font-size: 16px; }
+}
 
 </style>
 </head>
@@ -334,6 +349,7 @@ select.inp { padding: 4px 5px; }
     <span class="spacer"></span>
     <span id="sel-info"></span>
     <span id="coords" class="coords">0, 0</span>
+    <a class="help-btn" href="/#applications" style="text-decoration:none">Mohammed Souilah</a>
     <button id="btn-lang" class="help-btn" title="Français / English"></button>
     <button id="btn-help" class="help-btn" title="Keyboard shortcuts">? Shortcuts</button>
   </footer>
