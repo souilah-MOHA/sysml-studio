@@ -1405,7 +1405,7 @@ function diagramFromText(type, texte, nom) {
     for (const n of retour) { const but = d.edges.filter(e => e.source === n.id).map(e => col.get(byId(d, e.target))); if (col.get(n) - Math.min(...but) > 1) col.set(n, (col.get(n) - 1 + Math.min(...but)) / 2); else retour.delete(n); }
     const haut = new Map();
     for (const n of d.nodes) {
-      const c = col.get(n), i = haut.get(c + '|' + retour.has(n)) || 0;
+      const c = col.get(n) || 0, i = haut.get(c + '|' + retour.has(n)) || 0;
       haut.set(c + '|' + retour.has(n), i + 1);
       n.x = Math.round(80 + c * 270); n.y = (retour.has(n) ? 0 : 100) + i * 140; n.w = 150;
     }
