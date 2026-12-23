@@ -1,0 +1,2873 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SysML Studio : créer des diagrammes SysML facilement</title>
+  <meta name="description" content="Éditeur SysML gratuit en ligne : écris quelques lignes, le diagramme se crée tout seul.">
+  <style>
+:root {
+  --bg: #f3f1ec;
+  --panel: #ffffff;
+  --line: #e4dfd3;
+  --line-strong: #d6cfbf;
+  --text: #2a2620;
+  --muted: #7a7266;
+  --accent: #a86a12;
+  --accent-strong: #8d570b;
+  --accent-soft: #fbf1dc;
+  --accent-line: #ecd3a0;
+  --hover: #f6f2e8;
+  --danger: #b83227;
+  --radius: 7px;
+  font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  display: grid;
+  grid-template-rows: 50px 1fr 28px;
+  height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; }
+code { font-family: Consolas, 'Cascadia Mono', monospace; font-size: 11.5px; background: var(--hover); padding: 1px 4px; border-radius: 4px; }
+kbd { font-family: inherit; font-size: 11px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #fff; color: var(--muted); }
+.hidden { display: none !important; }
+.muted { color: var(--muted); font-size: 12px; margin: 4px 0; line-height: 1.45; }
+.spacer { flex: 1; }
+
+/* ---------- top bar ---------- */
+.topbar {
+  display: flex; align-items: center; gap: 4px;
+  padding: 0 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.brand { display: flex; align-items: center; gap: 8px; font-size: 15px; white-space: nowrap; }
+.brand b { color: var(--accent); }
+.project-name {
+  border: 1px solid transparent; background: none; border-radius: var(--radius);
+  padding: 4px 8px; margin-right: 4px; color: var(--muted); cursor: pointer;
+  max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.project-name:hover { border-color: var(--line); color: var(--text); }
+.tb-group { display: flex; align-items: center; gap: 2px; padding: 0 6px; border-left: 1px solid var(--line); }
+.tb-btn {
+  height: 32px; min-width: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid transparent; background: transparent; border-radius: var(--radius);
+  cursor: pointer; padding: 0 6px; white-space: nowrap;
+}
+.tb-btn:hover:not(:disabled) { background: var(--hover); }
+.tb-btn.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+.tb-btn:disabled { opacity: .32; cursor: default; }
+.tb-btn.primary { background: var(--accent); color: #fff; padding: 0 12px 0 9px; font-weight: 600; }
+.tb-btn.primary:hover { background: var(--accent-strong); }
+.tb-btn.labeled { padding: 0 9px 0 7px; }
+.zoom-label { min-width: 52px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.tb-btn:focus-visible, .pal-item:focus-visible, .btn:focus-visible, .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- layout ---------- */
+.layout { display: grid; grid-template-columns: 252px minmax(0, 1fr) 300px; min-height: 0; }
+aside { background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+aside.left { border-right: 1px solid var(--line); }
+aside.right { border-left: 1px solid var(--line); }
+.side-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--muted); font-weight: 600; flex: 0 0 auto;
+}
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border: 1px solid transparent; border-radius: 5px;
+  background: none; cursor: pointer; color: var(--muted); font-size: 16px; line-height: 1; padding: 0;
+}
+.icon-btn:hover { background: var(--hover); color: var(--text); border-color: var(--line); }
+.icon-btn.big { width: 34px; height: 30px; }
+
+/* explorer */
+.explorer { flex: 0 0 auto; max-height: 38%; overflow: auto; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+#diagram-list { list-style: none; margin: 0; padding: 0 6px; }
+.dg { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 8px; border-radius: var(--radius); cursor: pointer; min-height: 32px; }
+.dg:hover { background: var(--hover); }
+.dg.active { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.dg.active .dg-name { font-weight: 600; }
+.badge {
+  font-size: 9.5px; font-weight: 700; color: var(--c); border: 1px solid var(--c);
+  border-radius: 4px; padding: 1px 0; width: 34px; text-align: center; flex: 0 0 auto; letter-spacing: .03em;
+  background: color-mix(in srgb, var(--c) 8%, white);
+}
+.dg-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-actions { display: none; gap: 1px; }
+.dg:hover .dg-actions { display: flex; }
+
+/* palette */
+.palette { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: 12px; }
+.pal-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 0 8px 4px; }
+.pal-tool {
+  display: flex; align-items: center; justify-content: center; gap: 6px; height: 30px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: #fff; cursor: pointer; font-size: 12px;
+}
+.pal-tool:hover { background: var(--hover); }
+.pal-tool.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
+.pal-group-title { padding: 10px 12px 4px; font-size: 11px; color: var(--muted); font-weight: 600; }
+.pal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; padding: 0 8px; }
+.pal-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pal-item {
+  display: flex; align-items: center; gap: 6px; padding: 4px 6px; min-height: 32px;
+  border: 1px solid transparent; border-radius: var(--radius); cursor: pointer; background: none;
+  font-size: 12px; text-align: left; line-height: 1.15;
+}
+.pal-item:hover { background: var(--hover); border-color: var(--line); }
+.pal-item.on { background: var(--accent-soft); border-color: var(--accent-line); }
+.pal-item.sticky { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.pal-item svg { flex: 0 0 auto; }
+
+/* canvas */
+.center { position: relative; min-width: 0; min-height: 0; }
+#canvas-wrap { position: absolute; inset: 0; overflow: hidden; }
+#canvas { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+#inline-editor {
+  position: absolute; z-index: 5; resize: none; padding: 4px 6px;
+  font: 13px 'Segoe UI', Arial, sans-serif; text-align: center;
+  border: 2px solid #f59e0b; border-radius: 4px; outline: none; background: #fff;
+  box-shadow: 0 4px 16px rgba(60, 40, 0, .18);
+}
+#inline-editor[data-multiline="1"] { text-align: left; }
+/* properties */
+#props { flex: 1; overflow: auto; padding-bottom: 20px; }
+.psec { border-bottom: 1px solid var(--line); }
+.psec-title {
+  padding: 9px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--muted); cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; user-select: none;
+}
+.psec-title::-webkit-details-marker { display: none; }
+.psec-title::before { content: ''; width: 6px; height: 6px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+.psec[open] > .psec-title::before { transform: rotate(45deg); }
+.psec-body { padding: 0 12px 12px; }
+.row { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 8px; margin: 6px 0; }
+.row.stack { grid-template-columns: 1fr; gap: 3px; }
+.lbl { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row.stack .lbl { text-transform: capitalize; }
+.inp {
+  width: 100%; border: 1px solid var(--line-strong); border-radius: 5px; padding: 5px 7px;
+  font: inherit; font-size: 12.5px; background: #fff; color: var(--text); min-width: 0;
+}
+.inp:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+textarea.inp { resize: vertical; font-family: Consolas, 'Cascadia Mono', monospace; font-size: 12px; line-height: 1.45; }
+select.inp { padding: 4px 5px; }
+.color-wrap { display: flex; align-items: center; gap: 8px; }
+.color { width: 34px; height: 26px; padding: 0 2px; border: 1px solid var(--line-strong); border-radius: 5px; background: #fff; cursor: pointer; }
+.hex { font-family: Consolas, monospace; font-size: 11.5px; color: var(--muted); }
+.check { display: inline-flex; align-items: center; gap: 6px; margin: 4px 12px 4px 0; cursor: pointer; font-size: 12.5px; }
+.check input { accent-color: var(--accent); margin: 0; }
+.checks { display: flex; flex-wrap: wrap; margin-top: 4px; }
+.range { width: 100%; accent-color: var(--accent); }
+.grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin: 4px 0 8px; }
+.mini { display: flex; align-items: center; gap: 6px; }
+.mini span { width: 14px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.btn {
+  border: 1px solid var(--line-strong); background: #fff; border-radius: 6px; padding: 5px 10px;
+  cursor: pointer; font-size: 12px;
+}
+.btn:hover { background: var(--hover); border-color: var(--accent-line); }
+.btn.wide { width: 100%; }
+.btn.danger { color: var(--danger); }
+.btn.danger:hover { background: #fdf0ee; border-color: #f0c4be; }
+.panel-foot { display: flex; gap: 6px; padding: 12px; justify-content: flex-end; }
+.swatches { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin: 2px 0 10px; }
+.swatch { aspect-ratio: 1; border: 1.5px solid; border-radius: 5px; cursor: pointer; padding: 0; }
+.swatch:hover { transform: scale(1.12); }
+.align-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+.link-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  background: none; border: 1px solid transparent; border-radius: 6px; padding: 4px 6px; cursor: pointer; font-size: 12px;
+}
+.link-row:hover { background: var(--hover); border-color: var(--line); }
+.tag { font-size: 10.5px; background: var(--accent-soft); color: var(--accent); border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+.type-line { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; font-weight: 600; }
+.theme-preview { display: flex; gap: 6px; margin: 2px 0 6px 100px; }
+.theme-preview svg { width: 44px; height: 26px; }
+.tips { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.tips li { margin-bottom: 4px; }
+
+/* menus */
+.menu {
+  position: fixed; z-index: 50; background: #fff; border: 1px solid var(--line);
+  border-radius: 9px; box-shadow: 0 10px 30px rgba(50, 35, 5, .16); padding: 4px; min-width: 210px;
+}
+.menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; justify-content: space-between;
+  border: none; background: none; padding: 7px 10px; border-radius: 6px; cursor: pointer; font-size: 12.5px;
+}
+#new-menu .menu-item { justify-content: flex-start; }
+.menu-item:hover:not(:disabled) { background: var(--hover); }
+.menu-item:disabled { opacity: .4; cursor: default; }
+.menu-item.danger { color: var(--danger); }
+.menu-sep { height: 1px; background: var(--line); margin: 4px 6px; }
+
+/* status bar */
+.statusbar {
+  display: flex; align-items: center; gap: 14px; padding: 0 12px;
+  background: var(--panel); border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; min-width: 0;
+}
+#status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#status.error { color: var(--danger); font-weight: 600; }
+.coords { font-variant-numeric: tabular-nums; min-width: 70px; text-align: right; }
+.help-btn { border: none; background: none; cursor: pointer; color: var(--accent); font-size: 12px; padding: 2px 4px; }
+
+/* modal */
+.modal { position: fixed; inset: 0; background: rgba(30, 24, 10, .35); display: grid; place-items: center; z-index: 60; }
+.modal-card { background: #fff; border-radius: 12px; width: min(620px, calc(100vw - 32px)); padding: 18px 22px; box-shadow: 0 20px 60px rgba(0, 0, 0, .25); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; }
+.modal-head h2 { margin: 0 0 10px; font-size: 17px; }
+.help-grid { display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; font-size: 12.5px; margin-bottom: 10px; }
+.help-grid > div:nth-child(odd) { color: var(--muted); }
+
+@media (max-width: 1560px) { .align-tools { display: none; } }
+@media (max-width: 1440px) {
+  .align-tools, .labeled { font-size: 0; gap: 0; }
+  .align-tools { display: none; }
+  .layout { grid-template-columns: 220px minmax(0, 1fr) 270px; }
+}
+@media (max-width: 980px) {
+  .align-tools { display: none; }
+  .project-name { display: none; }
+  .topbar { overflow-x: auto; }
+}
+
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe6"/><stop offset="1" stop-color="#e2c372"/></linearGradient></defs>
+        <rect x="2" y="2" width="14" height="10" rx="1.5" fill="url(#lg)" stroke="#8a6a1f" stroke-width="1.4"/>
+        <rect x="10" y="14" width="14" height="10" rx="1.5" fill="url(#lg)" stroke="#8a6a1f" stroke-width="1.4"/>
+        <path d="M9 12v7h1" fill="none" stroke="#8a6a1f" stroke-width="1.4"/>
+        <path d="M6 12l3 3 3-3" fill="#8a6a1f"/>
+      </svg>
+      <span>SysML <b>Studio</b></span>
+    </div>
+    <button id="project-name" class="project-name" title="Rename project">Project</button>
+
+    <div class="tb-group">
+      <button id="btn-ia" class="tb-btn primary" data-icon="spark">Describe with AI</button>
+      <button id="btn-new" class="tb-btn" data-menu data-icon="plus">New diagram</button>
+      <button id="btn-texte" class="tb-btn" data-icon="edit">From text</button>
+    </div>
+    <div class="tb-group">
+      <button id="btn-undo" class="tb-btn" data-icon="undo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
+      <button id="btn-redo" class="tb-btn" data-icon="redo" title="Redo (Ctrl+Y)" aria-label="Redo"></button>
+    </div>
+    <div class="tb-group">
+      <button id="btn-zoom-out" class="tb-btn" data-icon="zoomOut" title="Zoom out (Ctrl+−)" aria-label="Zoom out"></button>
+      <button id="zoom-label" class="tb-btn zoom-label" title="Reset to 100%">100%</button>
+      <button id="btn-zoom-in" class="tb-btn" data-icon="zoomIn" title="Zoom in (Ctrl++)" aria-label="Zoom in"></button>
+      <button id="btn-fit" class="tb-btn" data-icon="fit" title="Fit diagram (Shift+1)" aria-label="Fit diagram"></button>
+    </div>
+    <div class="tb-group">
+      <button id="btn-grid" class="tb-btn" data-icon="grid" title="Show grid" aria-label="Show grid"></button>
+      <button id="btn-snap" class="tb-btn" data-icon="magnet" title="Snap to grid" aria-label="Snap to grid"></button>
+    </div>
+    <div class="tb-group align-tools">
+      <button class="tb-btn" data-align="left" data-icon="alignLeft" title="Align left" aria-label="Align left"></button>
+      <button class="tb-btn" data-align="hcenter" data-icon="alignHCenter" title="Align centers" aria-label="Align centers"></button>
+      <button class="tb-btn" data-align="right" data-icon="alignRight" title="Align right" aria-label="Align right"></button>
+      <button class="tb-btn" data-align="top" data-icon="alignTop" title="Align top" aria-label="Align top"></button>
+      <button class="tb-btn" data-align="vcenter" data-icon="alignVCenter" title="Align middles" aria-label="Align middles"></button>
+      <button class="tb-btn" data-align="bottom" data-icon="alignBottom" title="Align bottom" aria-label="Align bottom"></button>
+      <button class="tb-btn" data-align="hdist" data-icon="distH" title="Distribute horizontally" aria-label="Distribute horizontally"></button>
+      <button class="tb-btn" data-align="vdist" data-icon="distV" title="Distribute vertically" aria-label="Distribute vertically"></button>
+    </div>
+    <div class="spacer"></div>
+    <div class="tb-group">
+      <button id="btn-svg" class="tb-btn labeled" data-icon="code" title="Export the current diagram as SVG">SVG</button>
+      <button id="btn-png" class="tb-btn labeled" data-icon="image" title="Export the current diagram as PNG">PNG</button>
+    </div>
+    <div class="tb-group">
+      <button id="btn-open" class="tb-btn labeled" data-icon="open" title="Open a project file (.json)">Open</button>
+      <button id="btn-save" class="tb-btn labeled" data-icon="save" title="Save the project as a file (Ctrl+S)">Save</button>
+      <button id="btn-blank" class="tb-btn" data-icon="file" title="New empty project" aria-label="New empty project"></button>
+      <button id="btn-examples" class="tb-btn" data-icon="layout" title="Load the example project" aria-label="Load the example project"></button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="left">
+      <section class="explorer">
+        <div class="side-head"><span>Diagrams</span><button id="btn-new-side" class="icon-btn" data-menu title="New diagram" aria-label="New diagram">+</button></div>
+        <ul id="diagram-list"></ul>
+      </section>
+      <section class="palette">
+        <div class="side-head"><span id="palette-title">Palette</span></div>
+        <div id="palette"></div>
+      </section>
+    </aside>
+
+    <section class="center">
+      <div id="canvas-wrap">
+        <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
+          <defs id="defs"></defs>
+          <rect id="bg" width="100%" height="100%" fill="#fff"/>
+          <rect id="grid" width="100%" height="100%" fill="url(#gridpat)"/>
+          <g id="world"></g>
+        </svg>
+        <textarea id="inline-editor" class="hidden" spellcheck="false"></textarea>      </div>
+    </section>
+
+    <aside class="right">
+      <div class="side-head"><span id="props-title">Properties</span></div>
+      <div id="props"></div>
+    </aside>
+  </main>
+
+  <footer class="statusbar">
+    <span id="status"></span>
+    <span class="spacer"></span>
+    <span id="sel-info"></span>
+    <span id="coords" class="coords">0, 0</span>
+    <button id="btn-lang" class="help-btn" title="Français / English"></button>
+    <button id="btn-help" class="help-btn" title="Keyboard shortcuts">? Shortcuts</button>
+  </footer>
+
+  <div id="new-menu" class="menu hidden"></div>
+  <div id="ctx-menu" class="menu hidden"></div>
+
+  <div id="help" class="modal hidden">
+    <div class="modal-card" role="dialog" aria-label="Keyboard shortcuts">
+      <div class="modal-head"><h2>Shortcuts &amp; tips</h2><button class="close icon-btn" aria-label="Close">✕</button></div>
+      <div class="help-grid">
+        <div><kbd>Click</kbd> palette item, then click canvas</div><div>Place an element</div>
+        <div><kbd>Double-click</kbd> palette item</div><div>Keep the tool active</div>
+        <div><kbd>Drag</kbd> source → target</div><div>Draw a relationship (or click source, then target)</div>
+        <div><kbd>Double-click</kbd> element / <kbd>F2</kbd></div><div>Rename (parts &amp; ports: <code>name : Type [mult]</code>)</div>
+        <div><kbd>Shift</kbd> + click, or drag on empty canvas</div><div>Multi-select</div>
+        <div><kbd>Ctrl</kbd> + wheel</div><div>Zoom</div>
+        <div><kbd>Wheel</kbd>, <kbd>Space</kbd> + drag, middle button</div><div>Pan</div>
+        <div><kbd>Arrows</kbd> (<kbd>Shift</kbd> = ×10)</div><div>Nudge selection</div>
+        <div><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>D</kbd></div><div>Copy / paste / duplicate</div>
+        <div><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></div><div>Undo / redo</div>
+        <div><kbd>Del</kbd></div><div>Delete selection</div>
+        <div><kbd>Ctrl</kbd>+<kbd>S</kbd></div><div>Save project file</div>
+        <div><kbd>Shift</kbd>+<kbd>1</kbd></div><div>Fit diagram to window</div>
+        <div><kbd>Esc</kbd></div><div>Cancel tool / clear selection</div>
+      </div>
+      <p class="muted">Your work is saved automatically in this browser. Use <b>Save</b> to keep a .json file you can reopen anywhere, and <b>SVG</b>/<b>PNG</b> to export pictures.</p>
+    </div>
+  </div>
+
+  <div id="ia" class="modal hidden">
+    <div class="modal-card" role="dialog" aria-labelledby="ia-titre" style="max-height:calc(100vh - 24px);overflow:auto">
+      <div class="modal-head"><h2 id="ia-titre">Décris ton système, l’IA prépare les diagrammes</h2><button class="close icon-btn" aria-label="Close">✕</button></div>
+      <textarea id="ia-desc" class="inp" rows="5" aria-label="Description du système" placeholder="Exemple : un portail automatique s’ouvre avec une télécommande. Un moteur déplace le vantail. Un capteur arrête le portail s’il y a un obstacle."></textarea>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="ia-uc" checked><span>Cas d’utilisation</span></label><label class="check"><input type="checkbox" id="ia-req" checked><span>Exigences</span></label><label class="check"><input type="checkbox" id="ia-bdd" checked><span>Définition de blocs</span></label><label class="check"><input type="checkbox" id="ia-ibd" checked><span>Blocs internes</span></label>
+      </div>
+      <p style="margin:12px 0 0"><b>1. Choisis ton IA.</b> La demande est copiée : colle-la et envoie.</p>
+      <div class="btn-row"><button class="tb-btn primary" data-ia="https://claude.ai/new" style="padding:0 12px">Claude</button><button class="tb-btn primary" data-ia="https://chatgpt.com/" style="padding:0 12px">ChatGPT</button><button class="tb-btn primary" data-ia="https://gemini.google.com/app" style="padding:0 12px">Gemini</button><button class="btn" data-ia="">Copier seulement</button></div>
+      <p style="margin:14px 0 6px"><b>2. Colle la réponse ici.</b> Les diagrammes apparaissent aussitôt.</p>
+      <textarea id="ia-rep" class="inp" rows="3" spellcheck="false" aria-label="Réponse de l’IA"></textarea>
+      <p id="ia-msg" class="muted" role="status"></p>
+      <div class="btn-row"><button id="ia-ok" class="btn">Créer les diagrammes</button></div>
+      <details style="margin-top:12px"><summary style="cursor:pointer">En un seul clic, avec une clé Gemini</summary>
+        <p class="muted">Ta clé reste dans cette page jusqu’à sa fermeture et n’est envoyée qu’à Google, avec ta description. Tu peux en créer une sur <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. N’utilise pas ce mode sur un ordinateur partagé.</p>
+        <div class="btn-row" style="flex-wrap:nowrap"><input id="ia-cle" class="inp" type="password" autocomplete="off" aria-label="Clé Gemini"><button id="ia-direct" class="tb-btn primary" style="padding:0 12px">Créer</button></div>
+      </details>
+    </div>
+  </div>
+
+  <div id="texte" class="modal hidden">
+    <div class="modal-card" role="dialog" aria-labelledby="texte-titre">
+      <div class="modal-head"><h2 id="texte-titre">Create a diagram from text</h2><button class="close icon-btn" aria-label="Close">✕</button></div>
+      <label class="row"><span class="lbl">Diagram type</span><select id="texte-type" class="inp"></select></label>
+      <p id="texte-aide" class="muted"></p>
+      <textarea id="texte-zone" class="inp" rows="9" spellcheck="false" aria-labelledby="texte-titre"></textarea>
+      <p id="texte-err" class="muted" style="color:var(--danger)" role="alert"></p>
+      <div class="btn-row"><button id="texte-ok" class="tb-btn primary">Create diagram</button><button id="texte-ex" class="btn">Show an example</button></div>
+    </div>
+  </div>
+
+  <input type="file" id="file-input" accept=".json,application/json" hidden>
+
+  <script>
+'use strict';
+/* ------------------------------------------------------------------
+ * SysML Studio – element, relationship, palette and theme definitions
+ * ------------------------------------------------------------------ */
+
+const FONT_FAMILY = 'Segoe UI, Arial, Helvetica, sans-serif';
+const DIAGRAM_TYPES = {
+  uc:  { label: 'Use Case Diagram',         short: 'UC',  abbr: 'uc',  color: '#7c5cbf', frameKind: 'Package' },
+  req: { label: 'Requirement Diagram',      short: 'REQ', abbr: 'req', color: '#2f855a', frameKind: 'Package' },
+  bdd: { label: 'Block Definition Diagram', short: 'BDD', abbr: 'bdd', color: '#b7791f', frameKind: 'Package' },
+  ibd: { label: 'Internal Block Diagram',   short: 'IBD', abbr: 'ibd', color: '#2b6cb0', frameKind: 'Block' },
+};
+
+/* Node kinds.
+ * shape: rect | ellipse | actor | note | port | cube
+ * comps: default compartments (shown when they contain lines)
+ * container: moving it also moves the elements drawn inside it
+ * typed: label is "name : Type [mult]"                                  */
+const KINDS = {
+  actor:           { label: 'Actor',              shape: 'actor',   w: 46,  h: 84,  stereo: 'actor',          showStereo: false, base: 'Actor' },
+  usecase:         { label: 'Use Case',           shape: 'ellipse', w: 170, h: 64,  stereo: 'useCase',        showStereo: false, base: 'Use Case', comps: ['extension points'] },
+  subject:         { label: 'System Boundary',    shape: 'rect',    w: 420, h: 380, stereo: 'subject',        showStereo: false, base: 'System', container: true },
+  cube:            { label: 'Block',              shape: 'cube',    w: 130, h: 90,  stereo: 'block',          showStereo: false, base: 'Block' },
+  requirement:     { label: 'Requirement',        shape: 'rect',    w: 230, h: 100, stereo: 'requirement',    showStereo: true,  base: 'Requirement' },
+  testCase:        { label: 'Test Case',          shape: 'rect',    w: 180, h: 56,  stereo: 'testCase',       showStereo: true,  base: 'Test Case' },
+  block:           { label: 'Block',              shape: 'rect',    w: 190, h: 60,  stereo: 'block',          showStereo: true,  base: 'Block', container: true,
+                     comps: ['parts', 'references', 'values', 'operations', 'constraints'] },
+  constraintBlock: { label: 'Constraint Block',   shape: 'rect',    w: 200, h: 60,  stereo: 'constraint',     showStereo: true,  base: 'Constraint', comps: ['constraints', 'parameters'] },
+  interfaceBlock:  { label: 'Interface Block',    shape: 'rect',    w: 190, h: 60,  stereo: 'interfaceBlock', showStereo: true,  base: 'Interface', comps: ['flow properties', 'operations'] },
+  valueType:       { label: 'Value Type',         shape: 'rect',    w: 160, h: 50,  stereo: 'valueType',      showStereo: true,  base: 'ValueType', comps: ['properties'] },
+  enumeration:     { label: 'Enumeration',        shape: 'rect',    w: 160, h: 50,  stereo: 'enumeration',    showStereo: true,  base: 'Enumeration', comps: ['literals'] },
+  part:            { label: 'Part Property',      shape: 'rect',    w: 170, h: 64,  stereo: 'part',           showStereo: false, base: 'part', typed: true, container: true, comps: ['values'] },
+  reference:       { label: 'Reference Property', shape: 'rect',    w: 170, h: 64,  stereo: 'reference',      showStereo: false, base: 'ref', typed: true, dashed: true },
+  port:            { label: 'Port',               shape: 'port',    w: 16,  h: 16,  stereo: 'proxy',          showStereo: false, base: 'p', typed: true },
+  note:            { label: 'Comment',            shape: 'note',    w: 170, h: 64,  stereo: 'comment',        showStereo: false, base: 'Comment' },
+};
+
+const COMP_HINTS = {
+  'parts': 'rotor : Rotor [1]',
+  'references': 'grid : PowerGrid',
+  'values': 'mass : Mass = 70 t',
+  'operations': 'start()',
+  'constraints': '{P = 0.5 * rho * A * v^3}',
+  'parameters': 'P : Power',
+  'flow properties': 'in torque : Torque',
+  'properties': 'unit = watt',
+  'literals': 'ON',
+  'extension points': 'overspeed',
+};
+
+/* Relationships.
+ * start / end : marker drawn at the source / target end
+ * mid         : marker drawn in the middle (item flow)
+ * ends        : supports multiplicities and role names               */
+const RELS = {
+  association:         { label: 'Association',          ends: true, hint: 'Drag between two elements.' },
+  directedAssociation: { label: 'Directed Association', ends: true, end: 'open', hint: 'Drag from the owning element to the referenced one.' },
+  composition:         { label: 'Composition',          ends: true, start: 'diamondFilled', hint: 'Drag from the whole (owner) to the part.' },
+  aggregation:         { label: 'Aggregation',          ends: true, start: 'diamondHollow', hint: 'Drag from the whole to the shared part.' },
+  generalization:      { label: 'Generalization',       end: 'triangle', hint: 'Drag from the specific element to the general one.' },
+  dependency:          { label: 'Dependency',           dash: true, end: 'open', hint: 'Drag from the client to the supplier.' },
+  include:             { label: 'Include',              dash: true, end: 'open', stereo: 'include', hint: 'Drag from the base use case to the included one.' },
+  extend:              { label: 'Extend',               dash: true, end: 'open', stereo: 'extend', hint: 'Drag from the extending use case to the base use case.' },
+  containment:         { label: 'Containment',          start: 'circlePlus', hint: 'Drag from the parent requirement to the child requirement.' },
+  deriveReqt:          { label: 'Derive',               dash: true, end: 'open', stereo: 'deriveReqt', hint: 'Drag from the derived requirement to its source requirement.' },
+  satisfy:             { label: 'Satisfy',              dash: true, end: 'open', stereo: 'satisfy', hint: 'Drag from the block to the requirement it satisfies.' },
+  verify:              { label: 'Verify',               dash: true, end: 'open', stereo: 'verify', hint: 'Drag from the test case to the requirement it verifies.' },
+  refine:              { label: 'Refine',               dash: true, end: 'open', stereo: 'refine', hint: 'Drag from the refining element to the requirement.' },
+  trace:               { label: 'Trace',                dash: true, end: 'open', stereo: 'trace', hint: 'Drag from the client to the supplier.' },
+  copy:                { label: 'Copy',                 dash: true, end: 'open', stereo: 'copy', hint: 'Drag from the copy to the original requirement.' },
+  connector:           { label: 'Connector',            ends: true, hint: 'Drag between two parts or ports.' },
+  itemFlow:            { label: 'Item Flow',            mid: 'flow', hint: 'Drag from the source to the destination; the label is the conveyed item.' },
+  anchor:              { label: 'Comment Link',         dash: true, light: true, hint: 'Drag from a comment to the element it annotates.' },
+};
+
+const PALETTE = {
+  uc:  { elements: ['actor', 'usecase', 'subject', 'cube'],
+         relations: ['association', 'include', 'extend'] },
+  req: { elements: ['requirement', 'block', 'testCase'],
+         relations: ['containment', 'deriveReqt', 'satisfy', 'verify'] },
+  bdd: { elements: ['block', 'valueType'],
+         relations: ['composition', 'aggregation', 'association', 'generalization'] },
+  ibd: { elements: ['part', 'port'],
+         relations: ['connector', 'itemFlow'] },
+};
+
+const NOTE_STYLE = { fill: '#fffff4', fill2: '#fff4c2', stroke: '#9a9070', radius: 0 };
+
+const THEMES = {
+  cameo: {
+    label: 'Cameo Gold', edge: '#333333', frame: '#4a4a4a', tab: '#f4f1e8', bg: '#ffffff', grid: '#efebe0', select: '#f59e0b',
+    base: { fill: '#fffbe6', fill2: '#ecd59a', stroke: '#8a6a1f', text: '#1f1a10', strokeWidth: 1.2, fontSize: 12, gradient: true, shadow: true, radius: 2 },
+    kinds: { note: NOTE_STYLE, subject: { fill: '#ffffff', fill2: '#fbf6e6', shadow: false, radius: 0 } },
+  },
+  blue: {
+    label: 'Classic Blue', edge: '#2d3e50', frame: '#3d4b5c', tab: '#eef3f9', bg: '#ffffff', grid: '#e8eef5', select: '#f59e0b',
+    base: { fill: '#f4f8fd', fill2: '#bcd3ee', stroke: '#3a6ea5', text: '#14243a', strokeWidth: 1.2, fontSize: 12, gradient: true, shadow: true, radius: 3 },
+    kinds: { note: NOTE_STYLE, subject: { fill: '#ffffff', fill2: '#f0f5fb', shadow: false, radius: 0 } },
+  },
+  mint: {
+    label: 'Mint', edge: '#2b3a33', frame: '#3b4a42', tab: '#eef7f1', bg: '#ffffff', grid: '#e6f0ea', select: '#f59e0b',
+    base: { fill: '#f2fbf5', fill2: '#b9e3c7', stroke: '#2f7d4f', text: '#11291b', strokeWidth: 1.2, fontSize: 12, gradient: true, shadow: true, radius: 3 },
+    kinds: { note: NOTE_STYLE, subject: { fill: '#ffffff', fill2: '#f1f9f4', shadow: false, radius: 0 } },
+  },
+  lavender: {
+    label: 'Lavender', edge: '#352e48', frame: '#463d5c', tab: '#f3f0fa', bg: '#ffffff', grid: '#ece8f5', select: '#f59e0b',
+    base: { fill: '#f8f5fe', fill2: '#d3c6f1', stroke: '#6247aa', text: '#1e1533', strokeWidth: 1.2, fontSize: 12, gradient: true, shadow: true, radius: 4 },
+    kinds: { note: NOTE_STYLE, subject: { fill: '#ffffff', fill2: '#f6f3fc', shadow: false, radius: 0 } },
+  },
+  mono: {
+    label: 'Monochrome (print)', edge: '#111111', frame: '#111111', tab: '#ffffff', bg: '#ffffff', grid: '#eeeeee', select: '#f59e0b',
+    base: { fill: '#ffffff', fill2: '#ffffff', stroke: '#111111', text: '#111111', strokeWidth: 1, fontSize: 12, gradient: false, shadow: false, radius: 0 },
+    kinds: { note: { fill: '#ffffff', fill2: '#ffffff', stroke: '#111111', radius: 0 } },
+  },
+};
+
+const SWATCHES = [
+  { name: 'Gold',     fill: '#fffbe6', fill2: '#ecd59a', stroke: '#8a6a1f' },
+  { name: 'Green',    fill: '#f1fbe9', fill2: '#a8dc8c', stroke: '#3d7a28' },
+  { name: 'Blue',     fill: '#f4f8fd', fill2: '#b9d2ef', stroke: '#3a6ea5' },
+  { name: 'Teal',     fill: '#effaf9', fill2: '#a6dcd6', stroke: '#2c7a73' },
+  { name: 'Coral',    fill: '#fff4f0', fill2: '#f6b8a2', stroke: '#b4532a' },
+  { name: 'Rose',     fill: '#fff3f6', fill2: '#f3b6c6', stroke: '#a83a5a' },
+  { name: 'Lavender', fill: '#f8f5fe', fill2: '#d3c6f1', stroke: '#6247aa' },
+  { name: 'Gray',     fill: '#fafafa', fill2: '#d9d9d9', stroke: '#555555' },
+  { name: 'White',    fill: '#ffffff', fill2: '#ffffff', stroke: '#333333' },
+];
+
+</script>
+  <script>
+'use strict';
+/* ------------------------------------------------------------------
+ * SysML Studio – SVG rendering engine (pure functions of the model)
+ * ------------------------------------------------------------------ */
+
+const _mctx = document.createElement('canvas').getContext('2d');
+function textWidth(s, size, bold, italic) {
+  _mctx.font = `${italic ? 'italic ' : ''}${bold ? 'bold ' : ''}${size}px ${FONT_FAMILY}`;
+  return _mctx.measureText(String(s)).width;
+}
+
+function wrapText(s, maxW, size, bold) {
+  const out = [];
+  for (const para of String(s ?? '').split('\n')) {
+    const words = para.split(/\s+/).filter(Boolean);
+    let line = '';
+    for (const w of words) {
+      const t = line ? line + ' ' + w : w;
+      if (!line || textWidth(t, size, bold) <= maxW) line = t;
+      else { out.push(line); line = w; }
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+const R = v => Math.round(v * 10) / 10;
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function svgText(x, y, s, o = {}) {
+  return `<text x="${R(x)}" y="${R(y)}" font-size="${o.size || 12}"` +
+    (o.bold ? ' font-weight="bold"' : '') +
+    (o.italic ? ' font-style="italic"' : '') +
+    ` text-anchor="${o.anchor || 'start'}" fill="${o.color || '#000'}"` +
+    (o.opacity != null ? ` fill-opacity="${o.opacity}"` : '') +
+    (o.halo ? ` stroke="${o.halo}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"` : '') +
+    `>${esc(s)}</text>`;
+}
+
+/* ---------- model helpers ---------- */
+
+function themeOf(d) { return THEMES[d.theme] || THEMES.cameo; }
+
+function effStyle(n, d) {
+  const th = themeOf(d), k = KINDS[n.kind];
+  return Object.assign({}, th.base, { dashed: !!k.dashed }, th.kinds[n.kind] || {},
+    (d.kindStyles || {})[n.kind] || {}, n.style || {});
+}
+
+function stereoOf(n) { return n.stereo || KINDS[n.kind].stereo; }
+function showStereo(n) { return n.showStereo ?? KINDS[n.kind].showStereo; }
+
+function displayName(n) {
+  let s = n.name || '';
+  if (KINDS[n.kind].typed) {
+    if (n.type) s += ' : ' + n.type;
+    if (n.mult) s += ' [' + n.mult + ']';
+  }
+  return s;
+}
+
+function compKeys(n) {
+  const keys = [...(KINDS[n.kind].comps || [])];
+  for (const key of Object.keys(n.comps || {})) if (!keys.includes(key)) keys.push(key);
+  return keys;
+}
+
+function compsOf(n) {
+  return compKeys(n)
+    .map(t => [t, (n.comps && n.comps[t]) || []])
+    .filter(([, lines]) => lines.length || n.showEmpty);
+}
+
+function byId(d, id) { return d.nodes.find(n => n.id === id); }
+
+/* ---------- layout ---------- */
+
+const LAYOUT = new Map();
+
+function layoutNode(n, d) {
+  const k = KINDS[n.kind], st = effStyle(n, d);
+  const fs = +st.fontSize || 12, lh = Math.round(fs * 1.4);
+  const items = [], seps = [];
+  let needed = 20;
+
+  if (k.shape === 'rect') {
+    const inner = Math.max(20, n.w - 16);
+    let y = 6;
+    if (showStereo(n)) {
+      items.push({ x: n.w / 2, y: y + fs, t: '«' + stereoOf(n) + '»', size: fs - 1, anchor: 'middle' });
+      y += lh - 2;
+    }
+    for (const line of wrapText(displayName(n), inner, fs + 1, true)) {
+      items.push({ x: n.w / 2, y: y + fs + 1, t: line, size: fs + 1, bold: true, anchor: 'middle' });
+      y += lh;
+    }
+    y += 6;
+    if (n.kind === 'requirement') {
+      seps.push(y); y += 4;
+      const rows = [`Id = ${n.reqId || ''}`, ...wrapText(`Text = ${n.text || ''}`, inner, fs)];
+      for (const t of rows) { items.push({ x: 8, y: y + fs, t, size: fs }); y += lh - 1; }
+      y += 6;
+    }
+    for (const [title, lines] of compsOf(n)) {
+      seps.push(y); y += 2;
+      items.push({ x: n.w / 2, y: y + fs - 1, t: title, size: fs - 2, italic: true, anchor: 'middle', muted: true });
+      y += lh - 3;
+      for (const l of lines) for (const t of wrapText(l, inner, fs)) {
+        items.push({ x: 8, y: y + fs, t, size: fs }); y += lh - 1;
+      }
+      y += 6;
+    }
+    needed = Math.max(y, 28);
+  } else if (k.shape === 'ellipse') {
+    const head = [];
+    if (showStereo(n)) head.push({ t: '«' + stereoOf(n) + '»', size: fs - 1 });
+    for (const t of wrapText(n.name, n.w * 0.72, fs, false)) head.push({ t, size: fs });
+    const ext = (n.comps && n.comps['extension points']) || [];
+    const extRows = ext.length ? [{ t: 'extension points', size: fs - 2, italic: true, muted: true }, ...ext.map(t => ({ t, size: fs - 1 }))] : [];
+    const total = (head.length + extRows.length) * lh + (ext.length ? 6 : 0);
+    needed = Math.max(40, total / 0.72 + 6);
+    const H = Math.max(n.h, needed);
+    let y = H / 2 - total / 2;
+    for (const r of head) { items.push({ x: n.w / 2, y: y + fs, t: r.t, size: r.size, anchor: 'middle' }); y += lh; }
+    if (ext.length) {
+      y += 3; seps.push(y); y += 3;
+      for (const r of extRows) { items.push({ x: n.w / 2, y: y + fs - 1, t: r.t, size: r.size, italic: r.italic, muted: r.muted, anchor: 'middle' }); y += lh; }
+    }
+  } else if (k.shape === 'cube') {
+    const D = cubeDepth(n), fw = n.w - D, rows = [];
+    if (showStereo(n)) rows.push({ t: '«' + stereoOf(n) + '»', size: fs - 1 });
+    for (const t of wrapText(n.name, Math.max(20, fw - 14), fs + 1, true)) rows.push({ t, size: fs + 1, bold: true });
+    const total = rows.length * lh;
+    needed = Math.max(40, D + total + 16);
+    let y = D + (Math.max(n.h, needed) - D) / 2 - total / 2;
+    for (const r of rows) { items.push({ x: fw / 2, y: y + fs, t: r.t, size: r.size, bold: r.bold, anchor: 'middle' }); y += lh; }
+  } else if (k.shape === 'note') {
+    let y = 8;
+    for (const t of wrapText(n.text ?? '', n.w - 26, fs)) { items.push({ x: 8, y: y + fs, t, size: fs }); y += lh - 1; }
+    needed = Math.max(30, y + 10);
+  } else if (k.shape === 'actor') {
+    if (showStereo(n)) items.push({ x: n.w / 2, y: -6, t: '«' + stereoOf(n) + '»', size: fs - 1, anchor: 'middle' });
+    let y = n.h + 4;
+    for (const t of wrapText(n.name, Math.max(110, n.w * 2), fs, false)) { items.push({ x: n.w / 2, y: y + fs, t, size: fs, anchor: 'middle' }); y += lh - 1; }
+    needed = 30;
+  }
+
+  if (k.shape !== 'port') n.h = Math.max(n.h, needed);
+  const L = { items, seps, needed };
+  LAYOUT.set(n.id, L);
+  return L;
+}
+
+function neededHeight(n, d) {
+  const tmp = Object.assign({}, n, { h: 1 });
+  return layoutNode(tmp, d).needed;
+}
+
+function resolvePort(p, d) {
+  const par = byId(d, p.parent);
+  if (!par) return false;
+  const t = p.t ?? 0.5;
+  let cx, cy;
+  switch (p.side) {
+    case 'left':  cx = par.x;             cy = par.y + t * par.h; break;
+    case 'right': cx = par.x + par.w;     cy = par.y + t * par.h; break;
+    case 'top':   cx = par.x + t * par.w; cy = par.y; break;
+    default:      cx = par.x + t * par.w; cy = par.y + par.h;
+  }
+  p.x = cx - p.w / 2;
+  p.y = cy - p.h / 2;
+  return true;
+}
+
+function layoutDiagram(d) {
+  for (const n of d.nodes) if (n.kind !== 'port') layoutNode(n, d);
+  for (const n of d.nodes) if (n.kind === 'port') resolvePort(n, d);
+}
+
+/* true when a fully encloses b */
+function contains(a, b) {
+  return a !== b && b.x >= a.x - 0.5 && b.y >= a.y - 0.5 &&
+    b.x + b.w <= a.x + a.w + 0.5 && b.y + b.h <= a.y + a.h + 0.5 && a.w * a.h > b.w * b.h;
+}
+
+/* containers are drawn first, then what they contain (stable otherwise) */
+function orderedNodes(d) {
+  const base = d.nodes.filter(n => n.kind !== 'port');
+  const cont = base.filter(n => KINDS[n.kind].container);
+  const depth = new Map(base.map(n => [n, cont.filter(c => contains(c, n)).length]));
+  return base.map((n, i) => [n, i])
+    .sort((a, b) => depth.get(a[0]) - depth.get(b[0]) || a[1] - b[1])
+    .map(x => x[0]);
+}
+
+/* ---------- nodes ---------- */
+
+/* depth of the receding faces of a cube */
+function cubeDepth(n) { return Math.round(Math.max(8, Math.min(18, Math.min(n.w, n.h) * 0.18))); }
+
+function portOut(side) {
+  return { right: [1, 0], left: [-1, 0], top: [0, -1], bottom: [0, 1] }[side] || [1, 0];
+}
+
+function renderNode(n, d) {
+  const k = KINDS[n.kind], st = effStyle(n, d), L = LAYOUT.get(n.id) || { items: [], seps: [] };
+  const fill = st.gradient ? `url(#gr_${n.id})` : st.fill;
+  const sw = +st.strokeWidth || 1, rx = +st.radius || 0;
+  const dash = st.dashed ? ` stroke-dasharray="6 4"` : '';
+  const paint = `fill="${fill}" stroke="${st.stroke}" stroke-width="${sw}"${dash}`;
+  const w = n.w, h = n.h;
+  let s = `<g data-nid="${n.id}" transform="translate(${R(n.x)},${R(n.y)})">`;
+
+  switch (k.shape) {
+    case 'rect':
+      if (st.shadow) s += `<rect x="3" y="3" width="${R(w)}" height="${R(h)}" rx="${rx}" fill="#000" fill-opacity=".13"/>`;
+      s += `<rect width="${R(w)}" height="${R(h)}" rx="${rx}" ${paint}/>`;
+      for (const y of L.seps) s += `<line x1="0" y1="${R(y)}" x2="${R(w)}" y2="${R(y)}" stroke="${st.stroke}" stroke-width="${sw * 0.8}"/>`;
+      break;
+    case 'ellipse': {
+      const cx = w / 2, cy = h / 2;
+      if (st.shadow) s += `<ellipse cx="${R(cx + 3)}" cy="${R(cy + 3)}" rx="${R(cx)}" ry="${R(cy)}" fill="#000" fill-opacity=".13"/>`;
+      s += `<ellipse cx="${R(cx)}" cy="${R(cy)}" rx="${R(cx)}" ry="${R(cy)}" ${paint}/>`;
+      for (const y of L.seps) {
+        const t = (y - cy) / cy, half = cx * Math.sqrt(Math.max(0, 1 - t * t));
+        s += `<line x1="${R(cx - half)}" y1="${R(y)}" x2="${R(cx + half)}" y2="${R(y)}" stroke="${st.stroke}" stroke-width="${sw * 0.8}"/>`;
+      }
+      break;
+    }
+    case 'note': {
+      const f = 12;
+      if (st.shadow) s += `<path d="M3 3H${R(w - f + 3)}L${R(w + 3)} ${f + 3}V${R(h + 3)}H3Z" fill="#000" fill-opacity=".1"/>`;
+      s += `<path d="M0 0H${R(w - f)}L${R(w)} ${f}V${R(h)}H0Z" ${paint}/>`;
+      s += `<path d="M${R(w - f)} 0V${f}H${R(w)}" fill="none" stroke="${st.stroke}" stroke-width="${sw}"/>`;
+      break;
+    }
+    case 'cube': {
+      const D = cubeDepth(n), fw = w - D, edge = `stroke="${st.stroke}" stroke-width="${sw}"${dash} stroke-linejoin="round"`;
+      if (st.shadow) s += `<path d="M3 ${D + 3}L${D + 3} 3H${R(w + 3)}V${R(h - D + 3)}L${R(fw + 3)} ${R(h + 3)}H3Z" fill="#000" fill-opacity=".13"/>`;
+      s += `<path d="M0 ${D}L${D} 0H${R(w)}L${R(fw)} ${D}Z" fill="${st.fill}" ${edge}/>`;
+      s += `<path d="M${R(fw)} ${D}L${R(w)} 0V${R(h - D)}L${R(fw)} ${R(h)}Z" fill="${st.fill2 || st.fill}" ${edge}/>`;
+      s += `<rect y="${D}" width="${R(fw)}" height="${R(h - D)}" ${paint}/>`;
+      break;
+    }
+    case 'actor': {
+      const hr = Math.min(w, h) * 0.2, cx = w / 2;
+      const neck = hr * 2 + 1, hip = h * 0.64, arms = neck + (hip - neck) * 0.3;
+      s += `<rect width="${R(w)}" height="${R(h)}" fill="#fff" fill-opacity="0"/>`;
+      s += `<circle cx="${R(cx)}" cy="${R(hr + 1)}" r="${R(hr)}" fill="${fill}" stroke="${st.stroke}" stroke-width="${sw * 1.2}"/>`;
+      s += `<path d="M${R(cx)} ${R(neck)}V${R(hip)}M${R(w * 0.06)} ${R(arms)}H${R(w * 0.94)}M${R(cx)} ${R(hip)}L${R(w * 0.1)} ${R(h)}M${R(cx)} ${R(hip)}L${R(w * 0.9)} ${R(h)}" fill="none" stroke="${st.stroke}" stroke-width="${sw * 1.4}" stroke-linecap="round"/>`;
+      break;
+    }
+    case 'port': {
+      s += `<rect width="${w}" height="${h}" rx="${Math.min(rx, 3)}" ${paint}/>`;
+      const dir = n.direction || 'none';
+      if (dir !== 'none') {
+        /* a simple line arrow: shaft plus an open head at each pointing end */
+        const o = portOut(n.side), c = w / 2;
+        const v = dir === 'in' ? [-o[0], -o[1]] : o, p = [-v[1], v[0]];
+        const pt = (a, b) => `${R(c + v[0] * a + p[0] * b)} ${R(c + v[1] * a + p[1] * b)}`;
+        let dd = `M${pt(-5, 0)}L${pt(5, 0)}M${pt(1.5, -3.5)}L${pt(5, 0)}L${pt(1.5, 3.5)}`;
+        if (dir === 'inout') dd += `M${pt(-1.5, -3.5)}L${pt(-5, 0)}L${pt(-1.5, 3.5)}`;
+        s += `<path d="${dd}" fill="none" stroke="${st.stroke}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }
+      const fs = +st.fontSize || 12;
+      const label = (showStereo(n) ? '«' + stereoOf(n) + '» ' : '') + displayName(n);
+      if (label) {
+        const pos = { right: [w + 3, h + fs + 1, 'start'], left: [-3, h + fs + 1, 'end'], top: [w + 4, -4, 'start'], bottom: [w + 4, h + fs + 2, 'start'] }[n.side] || [w + 4, -4, 'start'];
+        s += svgText(pos[0], pos[1], label, { size: fs - 1, anchor: pos[2], color: st.text, halo: '#fff' });
+      }
+      break;
+    }
+  }
+
+  for (const it of L.items) {
+    s += svgText(it.x, it.y, it.t, { size: it.size, bold: it.bold, italic: it.italic, anchor: it.anchor, color: st.text, opacity: it.muted ? 0.7 : null });
+  }
+  return s + '</g>';
+}
+
+/* ---------- edges ---------- */
+
+function center(n) { return { x: n.x + n.w / 2, y: n.y + n.h / 2 }; }
+
+function clipTo(n, p) {
+  /* actors include their name label below the figure */
+  const hh = KINDS[n.kind].shape === 'actor' ? n.h + 20 : n.h;
+  const c = { x: n.x + n.w / 2, y: n.y + hh / 2 }, dx = p.x - c.x, dy = p.y - c.y;
+  if (!dx && !dy) return c;
+  const a = n.w / 2, b = hh / 2;
+  let t;
+  if (KINDS[n.kind].shape === 'ellipse') t = 1 / Math.sqrt((dx * dx) / (a * a) + (dy * dy) / (b * b));
+  else t = Math.min(dx ? a / Math.abs(dx) : Infinity, dy ? b / Math.abs(dy) : Infinity);
+  return { x: c.x + dx * t, y: c.y + dy * t };
+}
+
+function orthoPoints(a, b) {
+  const ca = center(a), cb = center(b);
+  const portMode = n => n.kind === 'port' ? ((n.side === 'left' || n.side === 'right') ? 'h' : 'v') : null;
+  const xOv = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const yOv = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  let mode = portMode(a) || portMode(b);
+  if (!mode) {
+    if (yOv <= 0) mode = 'v';
+    else if (xOv <= 0) mode = 'h';
+    else return [clipTo(a, cb), clipTo(b, ca)];
+  }
+  const within = (v, lo, len) => v >= lo + 8 && v <= lo + len - 8;
+  const noPorts = !portMode(a) && !portMode(b);
+  if (mode === 'v') {
+    const down = cb.y > ca.y;
+    if (xOv > 12 && noPorts && (within(ca.x, b.x, b.w) || within(cb.x, a.x, a.w))) {
+      const x = within(ca.x, b.x, b.w) ? ca.x : cb.x;
+      return [{ x, y: down ? a.y + a.h : a.y }, { x, y: down ? b.y : b.y + b.h }];
+    }
+    const p1 = { x: ca.x, y: down ? a.y + a.h : a.y }, p2 = { x: cb.x, y: down ? b.y : b.y + b.h };
+    if (Math.abs(p1.x - p2.x) < 1) return [p1, { x: p1.x, y: p2.y }];
+    const my = (p1.y + p2.y) / 2;
+    return [p1, { x: p1.x, y: my }, { x: p2.x, y: my }, p2];
+  }
+  const right = cb.x > ca.x;
+  if (yOv > 12 && noPorts && (within(ca.y, b.y, b.h) || within(cb.y, a.y, a.h))) {
+    const y = within(ca.y, b.y, b.h) ? ca.y : cb.y;
+    return [{ x: right ? a.x + a.w : a.x, y }, { x: right ? b.x : b.x + b.w, y }];
+  }
+  const p1 = { x: right ? a.x + a.w : a.x, y: ca.y }, p2 = { x: right ? b.x : b.x + b.w, y: cb.y };
+  if (Math.abs(p1.y - p2.y) < 1) return [p1, { x: p2.x, y: p1.y }];
+  const mx = (p1.x + p2.x) / 2;
+  return [p1, { x: mx, y: p1.y }, { x: mx, y: p2.y }, p2];
+}
+
+function edgePoints(e, d) {
+  const a = byId(d, e.source), b = byId(d, e.target);
+  if (!a || !b) return null;
+  if (e.route === 'ortho') return orthoPoints(a, b);
+  const ca = center(a), cb = center(b);
+  return [clipTo(a, cb), clipTo(b, ca)];
+}
+
+function polyMid(pts) {
+  const seg = [];
+  let tot = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const l = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+    seg.push(l); tot += l;
+  }
+  let h = tot / 2;
+  for (let i = 0; i < seg.length; i++) {
+    if (h <= seg[i] || i === seg.length - 1) {
+      const a = pts[i], b = pts[i + 1], t = seg[i] ? Math.min(1, h / seg[i]) : 0;
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, ang: Math.atan2(b.y - a.y, b.x - a.x) };
+    }
+    h -= seg[i];
+  }
+  return { x: pts[0].x, y: pts[0].y, ang: 0 };
+}
+
+/* marker with its tip at p, pointing along angle ang */
+function marker(type, p, ang, color, sw) {
+  const c = Math.cos(ang), s = Math.sin(ang);
+  const P = (dx, dy) => `${R(p.x + dx * c - dy * s)},${R(p.y + dx * s + dy * c)}`;
+  const stroke = `stroke="${color}" stroke-width="${sw}" stroke-linejoin="round"`;
+  switch (type) {
+    case 'open':          return `<polyline points="${P(-12, -6)} ${P(0, 0)} ${P(-12, 6)}" fill="none" ${stroke}/>`;
+    case 'triangle':      return `<polygon points="${P(0, 0)} ${P(-15, -8)} ${P(-15, 8)}" fill="#fff" ${stroke}/>`;
+    case 'diamondFilled': return `<polygon points="${P(0, 0)} ${P(-10, -6)} ${P(-20, 0)} ${P(-10, 6)}" fill="${color}" ${stroke}/>`;
+    case 'diamondHollow': return `<polygon points="${P(0, 0)} ${P(-10, -6)} ${P(-20, 0)} ${P(-10, 6)}" fill="#fff" ${stroke}/>`;
+    case 'flow':          return `<polygon points="${P(7, 0)} ${P(-6, -6)} ${P(-6, 6)}" fill="${color}" ${stroke}/>`;
+    case 'circlePlus': {
+      const [cx, cy] = P(-7, 0).split(',');
+      return `<circle cx="${cx}" cy="${cy}" r="7" fill="#fff" ${stroke}/>` +
+        `<path d="M${P(-14, 0)}L${P(0, 0)}M${P(-7, -7)}L${P(-7, 7)}" fill="none" ${stroke}/>`;
+    }
+  }
+  return '';
+}
+
+function edgeLabels(e) {
+  const rel = RELS[e.kind] || RELS.association, lines = [];
+  if (rel.stereo && e.showStereo !== false) lines.push('«' + rel.stereo + '»');
+  if (e.name) lines.push(e.name);
+  return lines;
+}
+
+function renderEdge(e, d) {
+  const pts = edgePoints(e, d);
+  if (!pts) return '';
+  const rel = RELS[e.kind] || RELS.association, th = themeOf(d), st = e.style || {};
+  const color = st.stroke || th.edge, sw = +(st.width || (rel.light ? 1 : 1.2));
+  const dashed = st.dash === 'dashed' ? true : st.dash === 'solid' ? false : !!rel.dash;
+  const path = 'M' + pts.map(p => `${R(p.x)} ${R(p.y)}`).join(' L');
+  let s = `<g data-eid="${e.id}">`;
+  s += `<path d="${path}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="12"/>`;
+  s += `<path d="${path}" fill="none" stroke="${color}" stroke-width="${sw}"${dashed ? ' stroke-dasharray="7 5"' : ''}/>`;
+
+  const n = pts.length;
+  const angEnd = Math.atan2(pts[n - 1].y - pts[n - 2].y, pts[n - 1].x - pts[n - 2].x);
+  const angStart = Math.atan2(pts[0].y - pts[1].y, pts[0].x - pts[1].x);
+  if (rel.end) s += marker(rel.end, pts[n - 1], angEnd, color, sw);
+  if (rel.start) s += marker(rel.start, pts[0], angStart, color, sw);
+  if (e.navigable && !rel.end) s += marker('open', pts[n - 1], angEnd, color, sw);
+
+  const mid = polyMid(pts);
+  if (rel.mid) s += marker(rel.mid, mid, mid.ang, color, sw);
+
+  const lines = edgeLabels(e);
+  if (lines.length) {
+    const horiz = Math.abs(Math.cos(mid.ang)) > 0.5, lh = 14;
+    lines.forEach((t, i) => {
+      if (horiz) s += svgText(mid.x, mid.y - 7 - (lines.length - 1 - i) * lh, t, { size: 11, anchor: 'middle', color, halo: '#fff' });
+      else s += svgText(mid.x + 9, mid.y + 4 - ((lines.length - 1) * lh) / 2 + i * lh, t, { size: 11, color, halo: '#fff' });
+    });
+  }
+
+  if (rel.ends) {
+    const endLbl = (p, q, mult, role, hasMarker) => {
+      if (!mult && !role) return '';
+      const L = Math.hypot(q.x - p.x, q.y - p.y) || 1, ux = (q.x - p.x) / L, uy = (q.y - p.y) / L;
+      const nx = -uy, ny = ux, off = hasMarker ? 28 : 16;
+      const bx = p.x + ux * off, by = p.y + uy * off;
+      let o = '';
+      if (mult) o += svgText(bx + nx * 11, by + ny * 11 + 4, mult, { size: 11, anchor: 'middle', color, halo: '#fff' });
+      if (role) o += svgText(bx - nx * 13, by - ny * 13 + 4, role, { size: 11, anchor: 'middle', color, halo: '#fff' });
+      return o;
+    };
+    s += endLbl(pts[0], pts[1], e.multS, e.roleS, !!rel.start);
+    s += endLbl(pts[n - 1], pts[n - 2], e.multT, e.roleT, !!rel.end || !!e.navigable);
+  }
+  return s + '</g>';
+}
+
+/* ---------- frame ---------- */
+
+function contentBBox(d) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (x, y, w, h) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); };
+  for (const n of d.nodes) {
+    if (n.kind === 'port') {
+      const lw = textWidth(displayName(n), 11) + 8;
+      add(n.x - (n.side === 'left' ? lw : 0), n.y - 16, n.w + (n.side !== 'left' ? lw : 0), n.h + 32);
+    } else if (n.kind === 'actor') {
+      const lw = Math.max(n.w, textWidth(n.name, 12) + 6);
+      add(n.x + n.w / 2 - lw / 2, n.y, lw, n.h + 22);
+    } else add(n.x, n.y, n.w + 3, n.h + 3);
+  }
+  for (const e of d.edges) {
+    const pts = edgePoints(e, d);
+    if (pts) for (const p of pts) add(p.x - 20, p.y - 20, 40, 40);
+  }
+  return x0 === Infinity ? null : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+function frameHeader(d) {
+  const t = DIAGRAM_TYPES[d.type];
+  const ctx = (d.context || '').trim();
+  return { abbr: t.abbr, rest: ` [${d.frameKind || t.frameKind}] ${ctx || d.name}${ctx ? ' [' + d.name + ']' : ''}` };
+}
+
+function frameRect(d) {
+  const b = contentBBox(d) || { x: 60, y: 80, w: 520, h: 320 };
+  const pad = 24, tab = 26;
+  const hd = frameHeader(d);
+  const minW = textWidth(hd.abbr, 12, true) + textWidth(hd.rest, 12) + 40;
+  return { x: b.x - pad, y: b.y - pad - tab, w: Math.max(b.w + 2 * pad, minW), h: b.h + 2 * pad + tab };
+}
+
+function renderFrame(d) {
+  const th = themeOf(d), f = frameRect(d), hd = frameHeader(d);
+  const tw = textWidth(hd.abbr, 12, true) + textWidth(hd.rest, 12) + 22, tH = 22;
+  return `<g pointer-events="none">` +
+    `<rect x="${R(f.x)}" y="${R(f.y)}" width="${R(f.w)}" height="${R(f.h)}" fill="none" stroke="${th.frame}" stroke-width="1.2"/>` +
+    `<path d="M${R(f.x)} ${R(f.y)}H${R(f.x + tw)}V${R(f.y + tH - 7)}L${R(f.x + tw - 7)} ${R(f.y + tH)}H${R(f.x)}Z" fill="${th.tab}" stroke="${th.frame}" stroke-width="1.2"/>` +
+    `<text x="${R(f.x + 8)}" y="${R(f.y + 15)}" font-size="12" fill="${th.frame}"><tspan font-weight="bold">${esc(hd.abbr)}</tspan>${esc(hd.rest)}</text>` +
+    `</g>`;
+}
+
+/* ---------- whole diagram ---------- */
+
+function gradientDefs(d) {
+  let s = '';
+  for (const n of d.nodes) {
+    const st = effStyle(n, d);
+    if (st.gradient) s += `<linearGradient id="gr_${n.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${st.fill}"/><stop offset="1" stop-color="${st.fill2}"/></linearGradient>`;
+  }
+  return s;
+}
+
+function renderDiagram(d) {
+  layoutDiagram(d);
+  let s = d.showFrame !== false ? renderFrame(d) : '';
+  for (const n of orderedNodes(d)) s += renderNode(n, d);
+  for (const e of d.edges) s += renderEdge(e, d);
+  for (const p of d.nodes) if (p.kind === 'port' && byId(d, p.parent)) s += renderNode(p, d);
+  return s;
+}
+
+function exportSVGString(d) {
+  const body = renderDiagram(d), th = themeOf(d);
+  const box = d.showFrame !== false ? frameRect(d) : (contentBBox(d) || { x: 0, y: 0, w: 200, h: 100 });
+  const m = 12, x = box.x - m, y = box.y - m, w = box.w + 2 * m, h = box.h + 2 * m;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(w)}" height="${Math.ceil(h)}" viewBox="${R(x)} ${R(y)} ${R(w)} ${R(h)}" font-family="${FONT_FAMILY}">` +
+    `<defs>${gradientDefs(d)}</defs><rect x="${R(x)}" y="${R(y)}" width="${R(w)}" height="${R(h)}" fill="${d.background || th.bg}"/>${body}</svg>`;
+}
+
+/* ---------- small icons for the palette ---------- */
+
+function paletteIcon(kind) {
+  const F = '#f6e7b8', S = '#8a6a1f', E = '#444';
+  let b = '';
+  switch (kind) {
+    case 'actor':   b = `<circle cx="25" cy="7" r="4.5" fill="${F}" stroke="${S}" stroke-width="2"/><path d="M25 12v11M16 16h18M25 23l-7 9M25 23l7 9" stroke="${S}" stroke-width="2" fill="none" stroke-linecap="round"/>`; break;
+    case 'usecase': b = `<ellipse cx="25" cy="17" rx="21" ry="12" fill="${F}" stroke="${S}" stroke-width="2"/>`; break;
+    case 'cube':    b = `<path d="M6 12L14 4H44L36 12Z" fill="#fdf5dc" stroke="${S}" stroke-width="1.8" stroke-linejoin="round"/><path d="M36 12L44 4V23L36 31Z" fill="#e2c477" stroke="${S}" stroke-width="1.8" stroke-linejoin="round"/><rect x="6" y="12" width="30" height="19" fill="${F}" stroke="${S}" stroke-width="1.8"/>`; break;
+    case 'subject': b =`<rect x="4" y="3" width="42" height="28" fill="#fff" stroke="${S}" stroke-width="2"/><path d="M15 9h20" stroke="${S}" stroke-width="2"/>`; break;
+    case 'requirement': b = `<rect x="5" y="3" width="40" height="28" rx="1" fill="${F}" stroke="${S}" stroke-width="2"/><path d="M5 13h40M10 19h24M10 25h18" stroke="${S}" stroke-width="1.6"/>`; break;
+    case 'testCase': b = `<rect x="5" y="5" width="40" height="24" rx="1" fill="${F}" stroke="${S}" stroke-width="2"/><path d="M17 17l5 5 10-10" stroke="${S}" stroke-width="2.4" fill="none"/>`; break;
+    case 'block':   b = `<rect x="5" y="3" width="40" height="28" rx="1" fill="${F}" stroke="${S}" stroke-width="2"/><path d="M5 14h40M5 22h40" stroke="${S}" stroke-width="1.6"/>`; break;
+    case 'constraintBlock': b = `<rect x="5" y="3" width="40" height="28" rx="1" fill="${F}" stroke="${S}" stroke-width="2"/><text x="25" y="23" font-size="14" font-weight="bold" text-anchor="middle" fill="${S}" font-family="Consolas,monospace">{=}</text>`; break;
+    case 'interfaceBlock': b = `<rect x="5" y="3" width="40" height="28" rx="1" fill="${F}" stroke="${S}" stroke-width="2"/><path d="M5 14h40" stroke="${S}" stroke-width="1.6"/><path d="M14 22h22" stroke="${S}" stroke-width="2" stroke-dasharray="3 2"/>`; break;
+    case 'valueType': b = `<rect x="5" y="5" width="40" height="24" rx="1" fill="${F}" stroke="${S}" stroke-width="2"/><text x="25" y="22" font-size="12" font-weight="bold" text-anchor="middle" fill="${S}" font-family="Segoe UI,Arial">kg</text>`; break;
+    case 'enumeration': b = `<rect x="5" y="3" width="40" height="28" rx="1" fill="${F}" stroke="${S}" stroke-width="2"/><path d="M5 12h40M11 18h4M18 18h16M11 24h4M18 24h12" stroke="${S}" stroke-width="1.6"/>`; break;
+    case 'part':    b = `<rect x="5" y="5" width="40" height="24" rx="1" fill="${F}" stroke="${S}" stroke-width="2"/><path d="M13 13h24" stroke="${S}" stroke-width="2"/>`; break;
+    case 'reference': b = `<rect x="5" y="5" width="40" height="24" rx="1" fill="${F}" stroke="${S}" stroke-width="2" stroke-dasharray="4 3"/><path d="M13 13h24" stroke="${S}" stroke-width="2"/>`; break;
+    case 'port':    b = `<rect x="4" y="5" width="30" height="24" rx="1" fill="#fff" stroke="${S}" stroke-width="1.6"/><rect x="28" y="11" width="12" height="12" fill="${F}" stroke="${S}" stroke-width="2"/>`; break;
+    case 'note':    b = `<path d="M6 4h28l9 9v18H6z" fill="#fffbe0" stroke="#9a9070" stroke-width="2"/><path d="M34 4v9h9" fill="none" stroke="#9a9070" stroke-width="2"/>`; break;
+    default: {
+      const rel = RELS[kind];
+      if (!rel) break;
+      const a = { x: 5, y: 28 }, z = { x: 45, y: 6 }, ang = Math.atan2(z.y - a.y, z.x - a.x);
+      b = `<path d="M${a.x} ${a.y}L${z.x} ${z.y}" stroke="${E}" stroke-width="2"${rel.dash ? ' stroke-dasharray="5 3"' : ''}/>`;
+      if (rel.end) b += marker(rel.end, z, ang, E, 2);
+      if (rel.start) b += marker(rel.start, a, ang + Math.PI, E, 2);
+      if (rel.mid) b += marker(rel.mid, { x: 25, y: 17 }, ang, E, 1.5);
+    }
+  }
+  return `<svg width="30" height="21" viewBox="0 0 50 34" aria-hidden="true">${b}</svg>`;
+}
+
+</script>
+  <script>
+'use strict';
+/* Example project: a wind turbine described with the four SysML diagrams. */
+
+function makeExampleProject() {
+  let c = 0;
+  const id = p => `${p}${++c}`;
+  const N = (kind, x, y, w, h, props = {}) => ({ id: id('n'), kind, x, y, w, h, name: '', comps: {}, style: {}, ...props });
+  const P = (parent, side, t, props = {}) => ({ id: id('n'), kind: 'port', parent: parent.id, side, t, x: 0, y: 0, w: 16, h: 16, name: '', direction: 'none', comps: {}, style: {}, ...props });
+  const E = (kind, s, t, props = {}) => ({ id: id('e'), kind, source: s.id, target: t.id, name: '', route: 'straight', style: {}, ...props });
+  const D = (type, name, context, nodes, edges, extra = {}) => ({
+    id: id('d'), type, name, context, frameKind: DIAGRAM_TYPES[type].frameKind, theme: 'cameo',
+    showFrame: true, showGrid: true, route: 'straight', kindStyles: {}, nodes, edges, ...extra,
+  });
+  const GREEN = { fill: '#f1fbe9', fill2: '#a8dc8c', stroke: '#3d7a28' };
+
+  /* ---------- Use case diagram ---------- */
+  const sys = N('subject', 240, 60, 480, 470, { name: 'Wind Turbine System' });
+  const uProduce = N('usecase', 290, 110, 170, 64, { name: 'Produce Electricity' });
+  const uOrient = N('usecase', 290, 220, 170, 64, { name: 'Orient Nacelle' });
+  const uMeasure = N('usecase', 510, 220, 170, 64, { name: 'Measure Wind' });
+  const uSupervise = N('usecase', 290, 330, 170, 64, { name: 'Supervise Turbine' });
+  const uStop = N('usecase', 510, 330, 170, 64, { name: 'Emergency Stop' });
+  const uMaint = N('usecase', 290, 440, 170, 64, { name: 'Perform Maintenance' });
+  const aOperator = N('actor', 110, 270, 46, 84, { name: 'Operator' });
+  const aTech = N('actor', 110, 420, 46, 84, { name: 'Technician' });
+  const aGrid = N('actor', 820, 100, 46, 84, { name: 'Power Grid' });
+  const aWind = N('actor', 820, 210, 46, 84, { name: 'Wind' });
+  const ucNote = N('note', 780, 380, 180, 60, { text: 'Operating range: wind speed between 3 and 25 m/s.' });
+  const uc = D('uc', 'Wind Turbine Use Cases', '', [sys, uProduce, uOrient, uMeasure, uSupervise, uStop, uMaint, aOperator, aTech, aGrid, aWind, ucNote], [
+    E('association', aOperator, uSupervise),
+    E('association', aTech, uMaint),
+    E('association', uProduce, aGrid),
+    E('association', uMeasure, aWind),
+    E('include', uProduce, uOrient),
+    E('include', uOrient, uMeasure),
+    E('extend', uStop, uSupervise),
+    E('generalization', aTech, aOperator),
+    E('anchor', ucNote, uMeasure),
+  ]);
+
+  /* ---------- Requirement diagram ---------- */
+  const r0 = N('requirement', 330, 40, 240, 100, { name: 'Wind Turbine Specification', reqId: 'REQ-0', text: 'The wind turbine shall convert wind energy into electrical energy delivered to the grid.' });
+  const r1 = N('requirement', 40, 250, 230, 100, { name: 'Rated Power', reqId: 'REQ-1', text: 'The turbine shall deliver 2 MW at a wind speed of 12 m/s.' });
+  const r2 = N('requirement', 335, 250, 230, 100, { name: 'Automatic Orientation', reqId: 'REQ-2', text: 'The nacelle shall stay aligned with the wind direction within 5°.' });
+  const r3 = N('requirement', 630, 250, 230, 100, { name: 'Safety Shutdown', reqId: 'REQ-3', text: 'The rotor shall stop within 10 s when wind speed exceeds 25 m/s.' });
+  const r4 = N('requirement', 335, 470, 230, 100, { name: 'Yaw Speed', reqId: 'REQ-2.1', text: 'The yaw system shall rotate the nacelle at 0.5°/s or more.' });
+  const bGen = N('block', 60, 480, 190, 50, { name: 'Generator' });
+  const bYaw = N('block', 355, 670, 190, 50, { name: 'Yaw System' });
+  const tOver = N('testCase', 655, 480, 180, 56, { name: 'Overspeed Test' });
+  const req = D('req', 'Turbine Requirements', 'Requirements', [r0, r1, r2, r3, r4, bGen, bYaw, tOver], [
+    E('containment', r0, r1, { route: 'ortho' }),
+    E('containment', r0, r2, { route: 'ortho' }),
+    E('containment', r0, r3, { route: 'ortho' }),
+    E('deriveReqt', r4, r2),
+    E('satisfy', bGen, r1),
+    E('satisfy', bYaw, r4),
+    E('verify', tOver, r3),
+  ]);
+
+  /* ---------- Block definition diagram ---------- */
+  const bTurbine = N('block', 370, 40, 230, 100, { name: 'Wind Turbine', style: GREEN, comps: {
+    values: ['ratedPower : Power = 2 MW', 'hubHeight : Length = 80 m'], operations: ['start()', 'stop()', 'emergencyStop()'] } });
+  const bRotor = N('block', 40, 320, 200, 60, { name: 'Rotor', comps: { values: ['bladeCount : Integer = 3', 'diameter : Length = 90 m'] } });
+  const bNacelle = N('block', 280, 320, 200, 60, { name: 'Nacelle', comps: { values: ['mass : Mass = 70 t'] } });
+  const bTower = N('block', 520, 320, 200, 60, { name: 'Tower', comps: { values: ['height : Length = 80 m'] } });
+  const bFound = N('block', 760, 320, 200, 60, { name: 'Foundation', comps: { values: ['volume : Volume = 400 m3'] } });
+  const bGear = N('block', 100, 540, 190, 60, { name: 'Gearbox', comps: { values: ['ratio : Real = 100'] } });
+  const bGen2 = N('block', 330, 540, 200, 60, { name: 'Generator', comps: { values: ['ratedPower : Power = 2 MW', 'voltage : Voltage = 690 V'] } });
+  const bYaw2 = N('block', 570, 540, 200, 60, { name: 'Yaw System', comps: { operations: ['orient(angle : Angle)'] } });
+  const vPower = N('valueType', 780, 40, 170, 50, { name: 'Power', comps: { properties: ['unit = watt', 'quantityKind = power'] } });
+  const vLength = N('valueType', 780, 165, 170, 50, { name: 'Length', comps: { properties: ['unit = metre'] } });
+  const comp = (whole, part, role) => E('composition', whole, part, { route: 'ortho', roleT: role, multT: '1' });
+  const bdd = D('bdd', 'Wind Turbine Structure', 'Structure', [bTurbine, bRotor, bNacelle, bTower, bFound, bGear, bGen2, bYaw2, vPower, vLength], [
+    comp(bTurbine, bRotor, 'rotor'), comp(bTurbine, bNacelle, 'nacelle'), comp(bTurbine, bTower, 'tower'), comp(bTurbine, bFound, 'foundation'),
+    comp(bNacelle, bGear, 'gearbox'), comp(bNacelle, bGen2, 'generator'), comp(bNacelle, bYaw2, 'yaw'),
+  ], { route: 'ortho' });
+
+  /* ---------- Internal block diagram ---------- */
+  const pRotor = N('part', 0, 150, 140, 80, { name: 'rotor', type: 'Rotor' });
+  const pNacelle = N('part', 300, 60, 530, 300, { name: 'nacelle', type: 'Nacelle' });
+  const pGear = N('part', 380, 150, 140, 80, { name: 'gearbox', type: 'Gearbox' });
+  const pGen = N('part', 610, 150, 140, 80, { name: 'generator', type: 'Generator' });
+  const pYaw = N('part', 490, 260, 150, 70, { name: 'yaw', type: 'YawSystem' });
+  const pTower = N('part', 490, 430, 150, 70, { name: 'tower', type: 'Tower' });
+  const rGrid = N('reference', 950, 150, 150, 80, { name: 'grid', type: 'PowerGrid' });
+  const t190 = (190 - 60) / 300;
+  const ptRotor = P(pRotor, 'right', 0.5, { name: 'shaft', type: 'Torque', direction: 'out' });
+  const ptNacIn = P(pNacelle, 'left', t190, { name: 'shaftIn', direction: 'in' });
+  const ptGearIn = P(pGear, 'left', 0.5, { name: 'in', direction: 'in' });
+  const ptGearOut = P(pGear, 'right', 0.5, { name: 'out', direction: 'out' });
+  const ptGenIn = P(pGen, 'left', 0.5, { name: 'in', direction: 'in' });
+  const ptGenOut = P(pGen, 'right', 0.5, { name: 'elec', direction: 'out' });
+  const ptNacOut = P(pNacelle, 'right', t190, { name: 'powerOut', type: 'ElectricPower', direction: 'out' });
+  const ptNacBottom = P(pNacelle, 'bottom', (565 - 300) / 530, { name: 'yawBearing' });
+  const ibd = D('ibd', 'Wind Turbine Internal Structure', 'Wind Turbine', [pRotor, pNacelle, pGear, pGen, pYaw, pTower, rGrid,
+    ptRotor, ptNacIn, ptGearIn, ptGearOut, ptGenIn, ptGenOut, ptNacOut, ptNacBottom], [
+    E('itemFlow', ptRotor, ptNacIn, { name: 'torque' }),
+    E('connector', ptNacIn, ptGearIn),
+    E('itemFlow', ptGearOut, ptGenIn, { name: 'torque' }),
+    E('connector', ptGenOut, ptNacOut),
+    E('itemFlow', ptNacOut, rGrid, { name: 'electricity' }),
+    E('connector', pYaw, ptNacBottom),
+    E('connector', ptNacBottom, pTower),
+  ]);
+
+  return { name: 'Wind Turbine (example)', diagrams: [uc, req, bdd, ibd] };
+}
+
+</script>
+  <script>
+'use strict';
+/* ------------------------------------------------------------------
+ * SysML Studio – langue de l'interface et création depuis du texte
+ * ------------------------------------------------------------------ */
+let LANG = 'fr';
+try { LANG = localStorage.getItem('sysml-studio:lang') || 'fr'; } catch (e) { /* stockage indisponible */ }
+
+const FR = {
+  'Project': 'Projet', 'New diagram': 'Nouveau diagramme', 'From text': 'Depuis du texte', 'Diagrams': 'Diagrammes', 'Palette': 'Palette', 'Properties': 'Propriétés',
+  'Rename project': 'Renommer le projet', 'Undo (Ctrl+Z)': 'Annuler (Ctrl+Z)', 'Redo (Ctrl+Y)': 'Rétablir (Ctrl+Y)', 'Undo': 'Annuler', 'Redo': 'Rétablir',
+  'Zoom out (Ctrl+−)': 'Dézoomer (Ctrl+−)', 'Zoom in (Ctrl++)': 'Zoomer (Ctrl++)', 'Zoom out': 'Dézoomer', 'Zoom in': 'Zoomer', 'Reset to 100%': 'Revenir à 100 %',
+  'Fit diagram (Shift+1)': 'Ajuster à la fenêtre (Maj+1)', 'Fit diagram': 'Ajuster à la fenêtre', 'Show grid': 'Afficher la grille', 'Snap to grid': 'Aligner sur la grille',
+  'Align left': 'Aligner à gauche', 'Align centers': 'Aligner les centres', 'Align right': 'Aligner à droite', 'Align top': 'Aligner en haut', 'Align middles': 'Aligner les milieux', 'Align bottom': 'Aligner en bas',
+  'Align centers horizontally': 'Aligner les centres', 'Distribute horizontally': 'Répartir horizontalement', 'Distribute vertically': 'Répartir verticalement',
+  'Export the current diagram as SVG': 'Exporter le diagramme en SVG', 'Export the current diagram as PNG': 'Exporter le diagramme en PNG',
+  'Open': 'Ouvrir', 'Save': 'Enregistrer', 'Open a project file (.json)': 'Ouvrir un projet (.json)', 'Save the project as a file (Ctrl+S)': 'Enregistrer le projet (Ctrl+S)',
+  'New empty project': 'Nouveau projet vide', 'Load the example project': 'Charger l’exemple', '? Shortcuts': '? Raccourcis', 'Keyboard shortcuts': 'Raccourcis clavier', 'Close': 'Fermer',
+  'Use Case Diagram': 'Cas d’utilisation', 'Requirement Diagram': 'Exigences', 'Block Definition Diagram': 'Définition de blocs', 'Internal Block Diagram': 'Blocs internes',
+  'Actor': 'Acteur', 'Use Case': 'Cas d’utilisation', 'System Boundary': 'Système', 'Block': 'Bloc', 'Requirement': 'Exigence', 'Test Case': 'Cas de test', 'Constraint Block': 'Bloc de contrainte',
+  'Interface Block': 'Bloc d’interface', 'Value Type': 'Type de valeur', 'Enumeration': 'Énumération', 'Part Property': 'Partie', 'Reference Property': 'Référence', 'Port': 'Port', 'Comment': 'Commentaire',
+  'Association': 'Association', 'Directed Association': 'Association dirigée', 'Composition': 'Composition', 'Aggregation': 'Agrégation', 'Generalization': 'Généralisation', 'Dependency': 'Dépendance',
+  'Include': 'Inclusion', 'Extend': 'Extension', 'Containment': 'Décomposition', 'Derive': 'Dérivation', 'Satisfy': 'Satisfaire', 'Verify': 'Vérifier', 'Refine': 'Raffiner', 'Trace': 'Trace', 'Copy': 'Copier',
+  'Connector': 'Connecteur', 'Item Flow': 'Flux', 'Comment Link': 'Lien de commentaire',
+  'Drag between two elements.': 'glisse d’un élément à l’autre.', 'Drag from the whole (owner) to the part.': 'glisse du tout vers la partie.', 'Drag from the whole to the shared part.': 'glisse du tout vers la partie partagée.',
+  'Drag from the specific element to the general one.': 'glisse de l’élément particulier vers le général.', 'Drag from the base use case to the included one.': 'glisse du cas de base vers le cas inclus.',
+  'Drag from the extending use case to the base use case.': 'glisse du cas qui étend vers le cas de base.', 'Drag from the parent requirement to the child requirement.': 'glisse de l’exigence mère vers l’exigence fille.',
+  'Drag from the derived requirement to its source requirement.': 'glisse de l’exigence dérivée vers sa source.', 'Drag from the block to the requirement it satisfies.': 'glisse du bloc vers l’exigence satisfaite.',
+  'Drag from the test case to the requirement it verifies.': 'glisse du test vers l’exigence vérifiée.', 'Drag between two parts or ports.': 'glisse entre deux parties ou ports.',
+  'Drag from the source to the destination; the label is the conveyed item.': 'glisse de la source vers la destination ; le nom est ce qui circule.',
+  'Select': 'Sélection', 'Pan': 'Déplacer', 'Select (V)': 'Sélection (V)', 'Pan (H)': 'Déplacer la vue (H)', 'Elements': 'Éléments', 'Relationships': 'Relations', 'Rename': 'Renommer', 'Duplicate': 'Dupliquer', 'Delete': 'Supprimer',
+  'General': 'Général', 'Name': 'Nom', 'Type': 'Type', 'Multiplicity': 'Multiplicité', 'Direction': 'Direction', 'None': 'Aucune', 'In': 'Entrée', 'Out': 'Sortie', 'In / Out': 'Entrée / sortie', 'Id': 'Identifiant', 'Text': 'Texte',
+  'Stereotype': 'Stéréotype', 'Show stereotype': 'Afficher le stéréotype', 'Compartments': 'Compartiments', 'one entry per line': 'une ligne par élément', 'Show empty compartments': 'Afficher les compartiments vides', '+ Add compartment': '+ Ajouter un compartiment',
+  'No compartments yet. Add one to list properties, values or operations.': 'Aucun compartiment. Ajoutes-en un pour lister des propriétés, valeurs ou opérations.',
+  'Position & size': 'Position et taille', 'Side': 'Côté', 'Left': 'Gauche', 'Right': 'Droite', 'Top': 'Haut', 'Bottom': 'Bas', 'Position': 'Position', 'Fit to content': 'Ajuster au contenu', 'Front': 'Devant', 'Back': 'Derrière',
+  'Not connected yet. Pick a relationship in the palette and drag from this element.': 'Aucune relation. Choisis-en une dans la palette et glisse depuis cet élément.',
+  'Style': 'Style', 'Fill': 'Fond', 'Gradient end': 'Fin du dégradé', 'Border': 'Bordure', 'Border width': 'Épaisseur', 'Font size': 'Taille du texte', 'Corner radius': 'Arrondi', 'Gradient': 'Dégradé', 'Shadow': 'Ombre', 'Dashed border': 'Bordure pointillée',
+  'Copy style': 'Copier le style', 'Paste style': 'Coller le style', 'Reset': 'Réinitialiser', 'Reset style': 'Réinitialiser le style', 'Arrange': 'Disposition',
+  'Gold': 'Or', 'Green': 'Vert', 'Blue': 'Bleu', 'Teal': 'Turquoise', 'Coral': 'Corail', 'Rose': 'Rose', 'Lavender': 'Lavande', 'Gray': 'Gris', 'White': 'Blanc', 'Mint': 'Menthe', 'Cameo Gold': 'Or', 'Classic Blue': 'Bleu classique', 'Monochrome (print)': 'Noir et blanc (impression)',
+  'Item': 'Flux', 'Navigable (arrow at target)': 'Flèche vers la cible', 'Ends': 'Extrémités', 'Source mult.': 'Mult. source', 'Source role': 'Rôle source', 'Target mult.': 'Mult. cible', 'Target role': 'Rôle cible',
+  'Line': 'Ligne', 'Routing': 'Tracé', 'Straight': 'Droit', 'Orthogonal': 'Angles droits', 'Line style': 'Type de trait', 'Default': 'Par défaut', 'Solid': 'Plein', 'Dashed': 'Pointillé', 'Color': 'Couleur', 'Width': 'Épaisseur', 'Reverse direction': 'Inverser le sens',
+  'Diagram': 'Diagramme', 'Context': 'Contexte', 'Frame kind': 'Type de cadre', 'Package': 'Paquet', 'Model': 'Modèle', 'Model Library': 'Bibliothèque', 'Show diagram frame': 'Afficher le cadre', 'Appearance': 'Apparence', 'Theme': 'Thème', 'Background': 'Fond', 'New lines': 'Nouvelles lignes',
+  'All lines straight': 'Tout en lignes droites', 'All orthogonal': 'Tout en angles droits', 'Clear all custom styles': 'Effacer les styles personnels', 'How to': 'Aide',
+  'Edit label': 'Modifier le nom', 'Make straight': 'Rendre droit', 'Make orthogonal': 'Mettre en angles droits', 'Bring to front': 'Mettre devant', 'Send to back': 'Mettre derrière', 'Paste': 'Coller', 'Select all': 'Tout sélectionner', 'Fit diagram to window': 'Ajuster à la fenêtre', 'Export as SVG': 'Exporter en SVG', 'Export as PNG': 'Exporter en PNG',
+  'Click to select · drag to move · double-click to rename · right-click for more · Ctrl+wheel to zoom · Space+drag or wheel to pan': 'Clic : sélectionner · glisser : déplacer · double-clic : renommer · clic droit : options · Ctrl+molette : zoom',
+  'Pan: drag the canvas. Press Esc or V to return to selection.': 'Glisse pour déplacer la vue. Échap ou V pour revenir à la sélection.',
+  'Ports must be placed on a block, part or reference – click on its border.': 'Un port se place sur le bord d’un bloc ou d’une partie.', 'Pick two different elements.': 'Choisis deux éléments différents.', 'Start on a source element.': 'Commence sur un élément source.',
+  'A project needs at least one diagram.': 'Un projet a besoin d’au moins un diagramme.', 'Style copied – select elements and press "Paste style".': 'Style copié. Sélectionne des éléments puis « Coller le style ».', 'Copy a style first.': 'Copie d’abord un style.',
+  'Snap to grid on.': 'Alignement sur la grille activé.', 'Snap to grid off.': 'Alignement sur la grille désactivé.', 'This file is not a SysML Studio project.': 'Ce fichier n’est pas un projet SysML Studio.', 'PNG export failed in this browser – try SVG.': 'L’export PNG a échoué ici. Essaie le SVG.',
+  'Project saved as a .json file. Open it again with the "Open" button.': 'Projet enregistré en .json. Tu peux le rouvrir avec « Ouvrir ».', 'Use a Comment Link to attach a comment.': 'Un commentaire s’attache avec un lien de commentaire.',
+  'Generalization connects elements of the same kind.': 'La généralisation relie deux éléments du même type.', 'Ports cannot be generalized.': 'Un port ne peut pas être généralisé.',
+  'Diagram name': 'Nom du diagramme', 'Project name': 'Nom du projet', 'Compartment name (e.g. "flow properties", "ports")': 'Nom du compartiment (ex. « ports »)', '1 relationship selected': '1 relation sélectionnée',
+  'Remove every custom color/style in this diagram and use the theme only?': 'Effacer toutes les couleurs personnelles de ce diagramme ?',
+  'Replace the current project with the example project? (Save it first if you want to keep it.)': 'Remplacer le projet actuel par l’exemple ? (Enregistre-le d’abord si tu veux le garder.)',
+  'Start a new empty project? (Save the current one first if you want to keep it.)': 'Commencer un projet vide ? (Enregistre d’abord l’actuel si tu veux le garder.)',
+  'Create diagram': 'Créer le diagramme', 'Create a diagram from text': 'Créer un diagramme depuis du texte', 'Diagram type': 'Type de diagramme', 'Show an example': 'Voir un exemple', 'Describe with AI': 'Décrire avec l’IA', 'package, e.g. Structure': 'ex. Structure', 'owning block, e.g. Wind Turbine': 'ex. Portail', 'conveyed item, e.g. torque': 'ex. couple',
+};
+const FR_MODELES = [
+  [/^(.+) – double-click to rename$/, m => `${tr(m[1])} – double-clic pour renommer`],
+  [/^Click on the canvas to place a (.+?)( \(on the border.*?\))?\. (.*)$/, m => `Clique dans la zone pour placer : ${tr(m[1])}${m[2] ? ' (sur le bord d’un bloc)' : ''}.${m[3].startsWith('Tool') ? ' Outil verrouillé, Échap pour arrêter.' : ''}`],
+  [/^(.+): now click the target element\.(.*)$/, m => `${tr(m[1])} : clique sur l’élément cible.`],
+  [/^([^:]+): (Drag .+?)( \(locked.*\))?$/, m => `${tr(m[1])} : ${tr(m[2])}`],
+  [/^(.+) – click then click on the canvas, or drag it onto the canvas$/, m => `${tr(m[1])} – clique puis place-le, ou glisse-le dans la zone`],
+  [/^(.+) – (Drag .+)$/, m => `${tr(m[1])} – ${tr(m[2])}`],
+  [/^(\d+) elements? selected$/, m => `${m[1]} élément(s) sélectionné(s)`], [/^(\d+) elements$/, m => `${m[1]} éléments`],
+  [/^(\d+) elements · (\d+) relationships$/, m => `${m[1]} éléments · ${m[2]} relations`], [/^(\d+) element\(s\) copied\.$/, m => `${m[1]} élément(s) copié(s).`],
+  [/^Opened "(.*)"\.$/, m => `« ${m[1]} » ouvert.`], [/^Delete the diagram "(.*)"\?/, m => `Supprimer le diagramme « ${m[1]} » ? (Ctrl+Z pour annuler.)`],
+  [/^From “(.*)” to “(.*)”$/, m => `De « ${m[1]} » vers « ${m[2]} »`], [/^Show «(.*)»$/, m => `Afficher «${m[1]}»`],
+  [/^Use as default for every (.+) in this diagram$/, m => `Appliquer à tous : ${tr(m[1])}`], [/^Style applied to all (.+) elements/, m => `Style appliqué à tous : ${tr(m[1])}.`],
+  [/^«(.+)» connects two use cases\.$/, m => `«${m[1]}» relie deux cas d’utilisation.`], [/^(.+) connects two requirements\.$/, m => `${tr(m[1])} : relie deux exigences.`],
+  [/^The target of «(.+)» must be a requirement\.$/, m => `La cible de «${m[1]}» doit être une exigence.`],
+];
+function tr(s) {
+  if (LANG !== 'fr' || typeof s !== 'string') return s;
+  if (Object.hasOwn(FR, s)) return FR[s];
+  for (const [re, f] of FR_MODELES) { const m = re.exec(s); if (m) return f(m); }
+  return s;
+}
+function translatePage() {
+  document.documentElement.lang = LANG;
+  if (LANG !== 'fr') return;
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), nodes = [];
+  while (w.nextNode()) if (!w.currentNode.parentElement.closest('script,style')) nodes.push(w.currentNode);
+  for (const n of nodes) { const t = n.nodeValue.trim(); if (t && tr(t) !== t) n.nodeValue = n.nodeValue.replace(t, tr(t)); }
+  for (const e of document.querySelectorAll('[title],[aria-label]')) for (const a of ['title', 'aria-label']) if (e.hasAttribute(a)) e.setAttribute(a, tr(e.getAttribute(a)));
+  document.querySelector('#help h2').textContent = 'Raccourcis et astuces';
+  document.querySelector('#help .help-grid').innerHTML = [
+    ['Clic sur la palette, puis sur la zone', 'Placer un élément'], ['Double-clic sur la palette', 'Garder l’outil actif'], ['Glisser de la source à la cible', 'Tracer une relation'],
+    ['Double-clic ou <kbd>F2</kbd>', 'Renommer (partie ou port : <code>nom : Type [mult]</code>)'], ['<kbd>Maj</kbd> + clic', 'Sélection multiple'], ['<kbd>Ctrl</kbd> + molette', 'Zoom'],
+    ['<kbd>Espace</kbd> + glisser', 'Déplacer la vue'], ['<kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>D</kbd>', 'Copier, coller, dupliquer'], ['<kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd>', 'Annuler, rétablir'], ['<kbd>Suppr</kbd>', 'Supprimer'],
+  ].map(([a, b]) => `<div>${a}</div><div>${b}</div>`).join('');
+  document.querySelector('#help .muted').textContent = 'Ton travail est gardé dans ce navigateur. « Enregistrer » crée un fichier .json que tu peux rouvrir ailleurs.';
+}
+
+/* ================= création depuis du texte ================= */
+
+const TEXTE = {
+  bdd: { aide: 'Le tout, puis ses parties après « : ». Ajoute une valeur avec « = ».', ex: 'Portail automatique : Carte de commande, Motoréducteur, Vantail, Capteur\nMotoréducteur : Moteur, Réducteur\nMoteur = tension 24 V\nRéducteur = rapport 30' },
+  uc: { aide: 'Un acteur « -> » ce qu’il peut faire. « inclut » et « étend » relient deux actions.', ex: 'système Portail automatique\nHabitant -> Ouvrir le portail, Fermer le portail\nTechnicien -> Régler le portail\nOuvrir le portail inclut Détecter un obstacle\nFermer le portail inclut Détecter un obstacle' },
+  req: { aide: 'Un numéro, un titre, puis le texte après « : ». 1.1 est placé sous 1. « satisfait » relie un bloc.', ex: '1 Ouvrir l’accès : Le portail doit laisser passer un véhicule.\n1.1 Rapidité : L’ouverture doit durer moins de 15 s.\n1.2 Sécurité : Le vantail doit s’arrêter devant un obstacle.\nMotoréducteur satisfait 1.1\nCapteur satisfait 1.2' },
+  ibd: { aide: 'Un composant « -> » le suivant, puis ce qui circule après « : ».', ex: 'Télécommande -> Carte : ordre\nCarte -> Moteur : tension\nMoteur -> Réducteur : couple\nRéducteur -> Vantail : couple\nVantail -> Capteur : position\nCapteur -> Carte : mesure' },
+};
+
+/* Place les enfants sous leur parent ; renvoie la largeur occupée. */
+function placeTree(n, kids, x, y, gap, rowY) {
+  const c = kids.get(n) || [];
+  let w = 0;
+  for (const k of c) w += placeTree(k, kids, x + w, y + 1, gap, rowY) + gap;
+  w = Math.max(n.w, w - (c.length ? gap : 0));
+  n.x = Math.round(x + (w - n.w) / 2); n.row = y;
+  return w;
+}
+
+function diagramFromText(type, texte, nom) {
+  const lignes = texte.split('\n').map(l => l.trim()).filter(Boolean), t = DIAGRAM_TYPES[type];
+  const d = { id: uid(), type, name: nom || tr(t.label), frameKind: t.frameKind, context: '', theme: 'cameo', showFrame: true, showGrid: true, route: type === 'uc' || type === 'ibd' ? 'straight' : 'ortho', kindStyles: {}, nodes: [], edges: [] };
+  const index = new Map(), erreurs = [];
+  const cle = (kind, name) => kind + '|' + name.trim().toLowerCase();
+  const node = (kind, name, extra = {}) => {
+    const k = cle(kind, name);
+    if (!index.has(k)) {
+      const n = { id: uid(), kind, x: 0, y: 0, w: KINDS[kind].w, h: KINDS[kind].h, name: name.trim(), comps: {}, style: {}, ...extra };
+      index.set(k, n); d.nodes.push(n);
+    }
+    return index.get(k);
+  };
+  const edge = (kind, a, b, extra = {}) => {
+    if (a !== b && !d.edges.some(e => e.kind === kind && e.source === a.id && e.target === b.id && e.name === (extra.name || ''))) d.edges.push({ id: uid(), kind, source: a.id, target: b.id, name: '', route: d.route, style: {}, ...extra });
+  };
+  const liste = s => s.split(',').map(x => x.trim()).filter(Boolean);
+
+  const arbre = (nodes, kind) => {
+    const kids = new Map(), parent = new Map(), sous = (a, b) => { for (let p = a; p; p = parent.get(p)) if (p === b) return true; return false; };
+    for (const e of d.edges.filter(e => e.kind === kind)) {
+      const a = byId(d, e.source), b = byId(d, e.target);
+      if (!parent.has(b) && !sous(a, b)) { parent.set(b, a); kids.set(a, [...(kids.get(a) || []), b]); }
+    }
+    let x = 60;
+    for (const n of nodes.filter(n => !parent.has(n))) x += placeTree(n, kids, x, 0, 40) + 60;
+    layoutDiagram(d);
+    let y = 80;
+    for (let r = 0, l; (l = nodes.filter(n => n.row === r)).length; r++) { for (const n of l) n.y = y; y += Math.max(...l.map(n => n.h)) + 90; }
+    for (const n of nodes) delete n.row;
+    return y;
+  };
+
+  if (type === 'bdd') {
+    for (const l of lignes) {
+      const m = /^([^:=]+)([:=])(.+)$/.exec(l);
+      if (!m) { if (/[:=]/.test(l)) erreurs.push(l); else node('block', l); continue; }
+      const a = node('block', m[1]);
+      if (m[2] === ':') for (const p of liste(m[3])) edge('composition', a, node('block', p));
+      else a.comps.values = [...(a.comps.values || []), ...liste(m[3])];
+    }
+    arbre(d.nodes, 'composition');
+  } else if (type === 'req') {
+    const reqs = new Map(), liens = [];
+    for (const l of lignes) {
+      const s = /^(.+?)\s+(?:satisfait|satisfy)\s+([\d.]+)$/i.exec(l), m = /^(\d+(?:\.\d+)*)[.)]?\s+([^:]+)(?::\s*(.*))?$/.exec(l);
+      if (s) liens.push([s[1], s[2], l]);
+      else if (m) { const n = node('requirement', m[1] + ' ' + m[2]); n.name = m[2].trim(); n.reqId = m[1]; n.text = m[3] || ''; reqs.set(m[1], n); }
+      else erreurs.push(l);
+    }
+    for (const [id, n] of reqs) { const p = reqs.get(id.split('.').slice(0, -1).join('.')); if (p) edge('containment', p, n); }
+    const y = arbre([...reqs.values()], 'containment'), pris = new Map();
+    for (const [b, id, l] of liens) {
+      const r = reqs.get(id);
+      if (!r) { erreurs.push(l); continue; }
+      const n = node('block', b);
+      if (!n.y) { const i = pris.get(r) || 0; pris.set(r, i + 1); n.x = r.x + 20; n.y = y + i * 90; }
+      edge('satisfy', n, r, { route: 'straight' });
+    }
+  } else if (type === 'uc') {
+    let systeme = '';
+    const acteurs = [], cas = n => node('usecase', n);
+    for (const l of lignes) {
+      const s = /^(?:syst[eè]me|system)\s+(.+)$/i.exec(l), a = /^(.+?)\s*(?:->|→)\s*(.+)$/.exec(l), r = /^(.+?)\s+(inclut|include|[ée]tend|extend)\s+(.+)$/i.exec(l);
+      if (s) systeme = s[1];
+      else if (a) { const n = node('actor', a[1]); if (!acteurs.includes(n)) acteurs.push(n); for (const c of liste(a[2])) edge('association', n, cas(c)); }
+      else if (r) edge(/^incl/i.test(r[2]) ? 'include' : 'extend', cas(r[1]), cas(r[3]));
+      else erreurs.push(l);
+    }
+    const uc = d.nodes.filter(n => n.kind === 'usecase');
+    const direct = uc.filter(c => d.edges.some(e => e.kind === 'association' && e.target === c.id)), autres = uc.filter(c => !direct.includes(c));
+    const H = Math.max(direct.length, autres.length, acteurs.length * 1.3, 1) * 100;
+    const colonne = (l, x) => l.forEach((n, i) => { n.x = x; n.y = Math.round(120 + H * (i + 0.5) / l.length - n.h / 2); });
+    colonne(direct, 290); colonne(autres, 560);
+    acteurs.forEach(a => {
+      const ys = d.edges.filter(e => e.source === a.id).map(e => byId(d, e.target).y + 32);
+      a.x = 110; a.y = Math.round(ys.reduce((s, v) => s + v, 0) / ys.length - 42);
+    });
+    acteurs.sort((a, b) => a.y - b.y).forEach((a, i) => { if (i) a.y = Math.max(a.y, acteurs[i - 1].y + 125); });
+    if (uc.length) d.nodes.unshift({ id: uid(), kind: 'subject', name: systeme || 'Système', x: 240, y: 70, w: autres.length ? 540 : 270, h: Math.round(H + 80), comps: {}, style: {} });
+  } else {
+    for (const l of lignes) {
+      const m = /^(.+?)\s*(?:->|→)\s*([^:]+)(?::\s*(.*))?$/.exec(l);
+      if (m) edge('itemFlow', node('part', m[1]), node('part', m[2]), { name: (m[3] || '').trim() }); else erreurs.push(l);
+    }
+    /* Colonnes selon l'ordre d'apparition des flux ; un retour passe sur la ligne du bas. */
+    const col = new Map(), retour = new Set();
+    for (const e of d.edges) {
+      const a = byId(d, e.source), b = byId(d, e.target);
+      if (!col.has(a)) col.set(a, 0);
+      if (!col.has(b)) col.set(b, col.get(a) + 1); else if (col.get(b) <= col.get(a)) retour.add(a);
+    }
+    for (const n of retour) { const but = d.edges.filter(e => e.source === n.id).map(e => col.get(byId(d, e.target))); if (col.get(n) - Math.min(...but) > 1) col.set(n, (col.get(n) - 1 + Math.min(...but)) / 2); else retour.delete(n); }
+    const haut = new Map();
+    for (const n of d.nodes) {
+      const c = col.get(n), i = haut.get(c + '|' + retour.has(n)) || 0;
+      haut.set(c + '|' + retour.has(n), i + 1);
+      n.x = Math.round(80 + c * 270); n.y = (retour.has(n) ? 0 : 100) + i * 140; n.w = 150;
+    }
+    const bas = Math.max(...d.nodes.filter(n => !retour.has(n)).map(n => n.y), 100) + 190;
+    for (const n of retour) n.y += bas;
+  }
+  return { d, erreurs };
+}
+
+function exemplePortail() {
+  const noms = { uc: 'Utiliser le portail', req: 'Exigences du portail', bdd: 'Structure du portail', ibd: 'Flux dans le portail' };
+  return { name: 'Portail automatique (exemple)', diagrams: ['uc', 'req', 'bdd', 'ibd'].map(t => diagramFromText(t, TEXTE[t].ex, noms[t]).d) };
+}
+
+function setupTexte() {
+  const m = $('#texte'), zone = $('#texte-zone'), type = $('#texte-type'), err = $('#texte-err');
+  for (const [k, t] of Object.entries(DIAGRAM_TYPES)) type.append(mk('option', { value: k, text: t.label }));
+  const maj = () => { $('#texte-aide').textContent = TEXTE[type.value].aide; zone.placeholder = TEXTE[type.value].ex; err.textContent = ''; };
+  type.onchange = maj;
+  $('#btn-texte').onclick = () => { type.value = cur().type; maj(); m.classList.remove('hidden'); zone.focus(); };
+  $('#texte-ex').onclick = () => { zone.value = TEXTE[type.value].ex; err.textContent = ''; };
+  $('#texte-ok').onclick = () => {
+    const { d, erreurs } = diagramFromText(type.value, zone.value);
+    if (erreurs.length) { err.textContent = 'Ligne non comprise : ' + erreurs[0]; return; }
+    if (!d.nodes.length) { err.textContent = 'Écris au moins une ligne.'; return; }
+    project.diagrams.push(d); commit(); m.classList.add('hidden'); zone.value = ''; switchDiagram(d.id);
+  };
+  m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('.close')) m.classList.add('hidden'); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') m.classList.add('hidden'); });
+  const b = $('#btn-lang');
+  b.textContent = LANG === 'fr' ? 'EN' : 'FR';
+  b.onclick = () => { flushCommit(); saveLocal(); try { localStorage.setItem('sysml-studio:lang', LANG === 'fr' ? 'en' : 'fr'); } catch (e) { return; } location.reload(); };
+}
+
+/* Un projet ouvert depuis un fichier ne doit pas pouvoir injecter de code dans la page. */
+function projetSain(p) {
+  const id = v => typeof v === 'string' && /^[\w-]{1,40}$/.test(v), num = v => typeof v === 'number' && isFinite(v);
+  const style = s => Object.values(s || {}).every(v => v == null || typeof v === 'boolean' || num(v) || /^#[0-9a-f]{3,8}$/i.test(v) || ['dashed', 'solid'].includes(v));
+  return p.diagrams.every(d => id(d.id) && Object.hasOwn(DIAGRAM_TYPES, d.type) && (d.background == null || style({ b: d.background })) && Array.isArray(d.nodes) && Array.isArray(d.edges) && Object.values(d.kindStyles || {}).every(style) &&
+    d.nodes.every(n => id(n.id) && Object.hasOwn(KINDS, n.kind) && [n.x, n.y, n.w, n.h].every(num) && (n.t == null || num(n.t)) && style(n.style)) &&
+    d.edges.every(e => id(e.id) && id(e.source) && id(e.target) && Object.hasOwn(RELS, e.kind) && style(e.style)));
+}
+
+/* ================= description libre -> IA -> diagrammes ================= */
+
+const ORDRE = ['uc', 'req', 'bdd', 'ibd'];
+const TITRES_IA = { uc: 'Cas d’utilisation', req: 'Exigences', bdd: 'Structure', ibd: 'Flux internes' };
+
+function demandeIA(description, types) {
+  return `Tu es ingénieur système. Analyse le système décrit entre les balises et prépare des diagrammes SysML en français.
+
+<systeme>
+${description}
+</systeme>
+
+Réponds dans un seul bloc de code, sans explication. Commence chaque diagramme par son titre exact (${types.map(t => '# ' + t.toUpperCase()).join(', ')}), puis une information par ligne.
+
+${types.map(t => `# ${t.toUpperCase()}\nRègle : ${TEXTE[t].aide}\nExemple pour un autre système :\n${TEXTE[t].ex}`).join('\n\n')}
+
+Consignes :
+- Utilise les mêmes noms de composants dans tous les diagrammes.
+- Noms courts (1 à 4 mots). Entre 3 et 8 éléments par diagramme.
+- Sépare l'énergie, l'information et la matière dans les flux.
+- N'invente aucune valeur chiffrée : si elle manque, écris « à définir ».`;
+}
+
+/* Lit la réponse d'une IA, même avec des puces ou du gras. */
+function lireReponse(texte) {
+  const parties = {};
+  let t = null;
+  for (const brut of texte.split('\n')) {
+    const l = brut.replace(/\*\*|`/g, '').trim();
+    const m = /^(?:#+\s*)?(UC|REQ|BDD|IBD)\s*:?\s*$/i.exec(l);
+    if (m) { t = m[1].toLowerCase(); parties[t] = parties[t] || []; continue; }
+    if (!t || !l || /^(règle|regle|exemple|#|---)/i.test(l)) continue;
+    parties[t].push(l.replace(/^[-•*]\s+/, ''));
+  }
+  return parties;
+}
+
+function creerDepuisReponse(texte) {
+  const parties = lireReponse(texte), diagrammes = [];
+  let ignorees = 0;
+  for (const t of ORDRE) if (parties[t]) {
+    const { d, erreurs } = diagramFromText(t, parties[t].join('\n'), TITRES_IA[t]);
+    ignorees += erreurs.length;
+    if (d.nodes.length) diagrammes.push(d);
+  }
+  return { diagrammes, ignorees };
+}
+
+/* Mode direct, facultatif : la clé reste en mémoire et n'est envoyée qu'à Google. */
+async function demanderGemini(cle, demande) {
+  const base = 'https://generativelanguage.googleapis.com/v1beta/', entetes = { 'x-goog-api-key': cle, 'Content-Type': 'application/json' };
+  const lire = async (url, o) => {
+    const r = await fetch(base + url, { headers: entetes, ...o });
+    if (!r.ok) throw new Error(r.status === 429 ? 'Limite gratuite atteinte. Attends un peu ou utilise la méthode sans clé.' : [400, 401, 403].includes(r.status) ? 'Clé refusée. Vérifie-la.' : 'Le service ne répond pas (erreur ' + r.status + ').');
+    return r.json();
+  };
+  const modeles = ((await lire('models?pageSize=200')).models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name)
+    .filter(n => /^models\/gemini-[\d.]+-flash(-lite)?$/.test(n));
+  const version = n => parseFloat(/gemini-([\d.]+)/.exec(n)[1]);
+  modeles.sort((a, b) => version(b) - version(a) || a.length - b.length);
+  if (!modeles.length) throw new Error('Aucun modèle disponible avec cette clé.');
+  const rep = await lire(modeles[0] + ':generateContent', { method: 'POST', body: JSON.stringify({ contents: [{ parts: [{ text: demande }] }] }) });
+  return ((((rep.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('');
+}
+
+function setupIA() {
+  const m = $('#ia'), desc = $('#ia-desc'), rep = $('#ia-rep'), msg = $('#ia-msg');
+  const dire = (t, erreur) => { msg.textContent = t; msg.style.color = erreur ? 'var(--danger)' : ''; };
+  const types = () => ORDRE.filter(t => $('#ia-' + t).checked);
+  const pret = () => {
+    if (desc.value.trim().length < 15) { dire('Décris d’abord ton système en une ou deux phrases.', true); desc.focus(); return null; }
+    if (!types().length) { dire('Choisis au moins un diagramme.', true); return null; }
+    return demandeIA(desc.value.trim(), types());
+  };
+  const dessiner = texte => {
+    const { diagrammes, ignorees } = creerDepuisReponse(texte);
+    if (!diagrammes.length) { dire('Je ne trouve pas de diagramme dans cette réponse. Colle toute la réponse de l’IA.', true); return; }
+    project.diagrams.push(...diagrammes); commit(); m.classList.add('hidden'); rep.value = ''; dire('');
+    switchDiagram(diagrammes[0].id);
+    updateStatus(`${diagrammes.length} diagramme(s) créé(s)${ignorees ? `, ${ignorees} ligne(s) ignorée(s)` : ''}. Relis-les : une IA peut se tromper.`);
+  };
+  $('#btn-ia').onclick = () => { dire(''); m.classList.remove('hidden'); desc.focus(); };
+  for (const b of document.querySelectorAll('[data-ia]')) b.onclick = () => {
+    const d = pret();
+    if (!d) return;
+    /* La copie est lancée avant l'ouverture : le nouvel onglet prend ensuite le focus. */
+    navigator.clipboard.writeText(d).then(
+      () => dire('Demande copiée. Colle-la dans l’IA (Ctrl+V), copie sa réponse, puis colle-la ici.'),
+      () => { rep.value = d; rep.select(); dire('Copie ce texte dans l’IA, puis remplace-le par sa réponse.'); });
+    if (b.dataset.ia) window.open(b.dataset.ia, '_blank', 'noopener');
+  };
+  rep.addEventListener('paste', () => setTimeout(() => { if (!rep.value.includes('<systeme>')) dessiner(rep.value); }));
+  $('#ia-ok').onclick = () => dessiner(rep.value);
+  $('#ia-direct').onclick = async () => {
+    const d = pret(), cle = $('#ia-cle').value.trim(), b = $('#ia-direct');
+    if (!d) return;
+    if (!cle) { dire('Ajoute ta clé Gemini, ou utilise la méthode sans clé.', true); return; }
+    b.disabled = true; dire('L’IA prépare les diagrammes…');
+    try { dessiner(await demanderGemini(cle, d)); } catch (e) { dire(e instanceof TypeError ? 'Connexion impossible. Vérifie Internet.' : e.message, true); }
+    b.disabled = false;
+  };
+  m.addEventListener('click', ev => { if (ev.target === m || ev.target.closest('.close')) m.classList.add('hidden'); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') m.classList.add('hidden'); });
+}
+</script>
+  <script>
+'use strict';
+/* ------------------------------------------------------------------
+ * SysML Studio – editor: state, history, interactions and panels
+ * ------------------------------------------------------------------ */
+
+const $ = s => document.querySelector(s);
+const STORE_KEY = 'sysml-studio:v1';
+const GRID = 10;
+
+const svg = $('#canvas'), world = $('#world'), defsEl = $('#defs');
+
+let project;
+const ui = {
+  activeId: null, views: {}, tool: 'select', toolKind: null, sticky: false,
+  sel: new Set(), selEdge: null, drag: null, pending: null, hover: null, pointer: null,
+  space: false, snap: true, clipboard: null, styleClip: null, editing: null,
+};
+let history = [], hIndex = 0, commitTimer = null, saveTimer = null;
+
+const uid = () => 'x' + Math.random().toString(36).slice(2, 10);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const snapV = v => ui.snap ? Math.round(v / GRID) * GRID : Math.round(v);
+const clone = o => JSON.parse(JSON.stringify(o));
+
+function cur() { return project.diagrams.find(d => d.id === ui.activeId) || project.diagrams[0]; }
+function nodeById(id, d = cur()) { return d.nodes.find(n => n.id === id); }
+function edgeById(id, d = cur()) { return d.edges.find(e => e.id === id); }
+function selNodes() { return [...ui.sel].map(id => nodeById(id)).filter(Boolean); }
+function view() { const d = cur(); return ui.views[d.id] || (ui.views[d.id] = { x: 40, y: 20, k: 1 }); }
+
+/* ================= persistence & history ================= */
+
+function saveLocal() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ project, activeId: ui.activeId, views: ui.views })); } catch (e) { /* storage unavailable */ }
+}
+function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(saveLocal, 500); }
+function loadLocal() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (s && s.project && Array.isArray(s.project.diagrams) && s.project.diagrams.length) return s;
+  } catch (e) { /* ignore */ }
+  return null;
+}
+
+function resetHistory() { history = [JSON.stringify(project)]; hIndex = 0; updateUndoButtons(); }
+function commit() {
+  clearTimeout(commitTimer); commitTimer = null;
+  const s = JSON.stringify(project);
+  if (s === history[hIndex]) return;
+  history = history.slice(0, hIndex + 1);
+  history.push(s);
+  if (history.length > 200) history.shift();
+  hIndex = history.length - 1;
+  saveLocal(); updateUndoButtons();
+}
+function commitSoon() { clearTimeout(commitTimer); commitTimer = setTimeout(commit, 450); }
+function flushCommit() { if (commitTimer) commit(); }
+
+function restore(i) {
+  hIndex = i;
+  project = JSON.parse(history[i]);
+  ui.sel.clear(); ui.selEdge = null; ui.pending = null; ui.drag = null;
+  renderAll(); saveLocal();
+}
+function undo() { flushCommit(); if (hIndex > 0) restore(hIndex - 1); }
+function redo() { flushCommit(); if (hIndex < history.length - 1) restore(hIndex + 1); }
+function updateUndoButtons() {
+  $('#btn-undo').disabled = hIndex <= 0;
+  $('#btn-redo').disabled = hIndex >= history.length - 1;
+}
+
+/* ================= rendering ================= */
+
+function renderAll() { renderExplorer(); renderPalette(); render(); renderPanel(); updateStatus(); syncToggles(); }
+
+function render() {
+  const d = cur(), v = view(), th = themeOf(d);
+  const content = renderDiagram(d);
+  const s = GRID * 2;
+  defsEl.innerHTML =
+    `<pattern id="gridpat" width="${s}" height="${s}" patternUnits="userSpaceOnUse" patternTransform="translate(${v.x},${v.y}) scale(${v.k})">` +
+    `<path d="M ${s} 0 L 0 0 0 ${s}" fill="none" stroke="${th.grid}" stroke-width="${1 / v.k}"/></pattern>` + gradientDefs(d);
+  $('#bg').setAttribute('fill', d.background || th.bg);
+  $('#grid').style.display = d.showGrid === false ? 'none' : '';
+  world.setAttribute('transform', `translate(${v.x},${v.y}) scale(${v.k})`);
+  world.setAttribute('font-family', FONT_FAMILY);
+  world.innerHTML = content + renderOverlay(d, v);
+  $('#zoom-label').textContent = Math.round(v.k * 100) + '%';
+  updateSelInfo();
+}
+
+const HANDLES = [['nw', 0, 0], ['n', .5, 0], ['ne', 1, 0], ['e', 1, .5], ['se', 1, 1], ['s', .5, 1], ['sw', 0, 1], ['w', 0, .5]];
+const HANDLE_CURSOR = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize' };
+
+function renderOverlay(d, v) {
+  const sc = 1 / v.k, col = themeOf(d).select;
+  let s = '';
+  if (ui.selEdge) {
+    const e = edgeById(ui.selEdge), pts = e && edgePoints(e, d);
+    if (pts) {
+      s += `<path d="M${pts.map(p => `${R(p.x)} ${R(p.y)}`).join(' L')}" fill="none" stroke="${col}" stroke-opacity=".5" stroke-width="${5 * sc}" pointer-events="none"/>`;
+      for (const p of [pts[0], pts[pts.length - 1]]) s += `<circle cx="${R(p.x)}" cy="${R(p.y)}" r="${4 * sc}" fill="#fff" stroke="${col}" stroke-width="${1.5 * sc}" pointer-events="none"/>`;
+    }
+  }
+  const sel = selNodes();
+  for (const n of sel) {
+    const m = 3 * sc;
+    s += `<rect x="${R(n.x - m)}" y="${R(n.y - m)}" width="${R(n.w + 2 * m)}" height="${R(n.h + 2 * m)}" fill="none" stroke="${col}" stroke-width="${1.6 * sc}" stroke-dasharray="${5 * sc} ${3 * sc}" pointer-events="none"/>`;
+  }
+  if (sel.length === 1 && sel[0].kind !== 'port' && !(ui.drag && ui.drag.type === 'move' && ui.drag.moved)) {
+    const n = sel[0], hs = 8 * sc;
+    for (const [dir, fx, fy] of HANDLES) {
+      s += `<rect data-handle="${dir}" data-owner="${n.id}" x="${R(n.x + fx * n.w - hs / 2)}" y="${R(n.y + fy * n.h - hs / 2)}" width="${R(hs)}" height="${R(hs)}" fill="#fff" stroke="${col}" stroke-width="${1.4 * sc}" style="cursor:${HANDLE_CURSOR[dir]}"/>`;
+    }
+  }
+  const dr = ui.drag;
+  if (dr && dr.type === 'rubber') {
+    const r = normRect(dr.p0, dr.p1);
+    s += `<rect x="${R(r.x)}" y="${R(r.y)}" width="${R(r.w)}" height="${R(r.h)}" fill="${col}" fill-opacity=".08" stroke="${col}" stroke-width="${sc}" pointer-events="none"/>`;
+  }
+  const src = dr && dr.type === 'connect' ? dr.src : ui.pending;
+  if (src && ui.pointer) {
+    const c = center(src);
+    s += `<path d="M${R(c.x)} ${R(c.y)}L${R(ui.pointer.x)} ${R(ui.pointer.y)}" stroke="#2b6cb0" stroke-width="${1.5 * sc}" stroke-dasharray="${6 * sc} ${4 * sc}" fill="none" pointer-events="none"/>`;
+    s += `<rect x="${R(src.x - 3 * sc)}" y="${R(src.y - 3 * sc)}" width="${R(src.w + 6 * sc)}" height="${R(src.h + 6 * sc)}" fill="none" stroke="#2b6cb0" stroke-width="${2 * sc}" pointer-events="none"/>`;
+  }
+  if (ui.hover && src) {
+    const n = ui.hover.node, ok = ui.hover.ok;
+    s += `<rect x="${R(n.x - 4 * sc)}" y="${R(n.y - 4 * sc)}" width="${R(n.w + 8 * sc)}" height="${R(n.h + 8 * sc)}" fill="${ok ? '#38a169' : '#e53e3e'}" fill-opacity=".08" stroke="${ok ? '#38a169' : '#e53e3e'}" stroke-width="${2.2 * sc}" pointer-events="none"/>`;
+  }
+  return s;
+}
+
+function normRect(a, b) { return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }; }
+
+/* ================= status bar ================= */
+
+const DEFAULT_HINT = 'Click to select · drag to move · double-click to rename · right-click for more · Ctrl+wheel to zoom · Space+drag or wheel to pan';
+let statusTimer = null;
+
+function updateStatus(msg, kind) {
+  const el = $('#status');
+  clearTimeout(statusTimer);
+  el.classList.toggle('error', kind === 'error');
+  if (msg) {
+    el.textContent = tr(msg);
+    statusTimer = setTimeout(() => updateStatus(), 4500);
+    return;
+  }
+  if (ui.tool === 'element') el.textContent = `Click on the canvas to place a ${KINDS[ui.toolKind].label}${ui.toolKind === 'port' ? ' (on the border of a block or part)' : ''}.${ui.sticky ? ' Tool locked – press Esc to stop.' : ' Double-click the palette item to keep the tool.'}`;
+  else if (ui.tool === 'relation') el.textContent = `${RELS[ui.toolKind].label}: ${ui.pending ? 'now click the target element.' : RELS[ui.toolKind].hint}${ui.sticky ? ' (locked – Esc to stop)' : ''}`;
+  else if (ui.tool === 'pan') el.textContent = 'Pan: drag the canvas. Press Esc or V to return to selection.';
+  else el.textContent = DEFAULT_HINT;
+  el.textContent = tr(el.textContent);
+}
+
+function updateSelInfo() {
+  const n = ui.sel.size;
+  $('#sel-info').textContent = ui.selEdge ? '1 relationship selected' : n ? `${n} element${n > 1 ? 's' : ''} selected` : `${cur().nodes.length} elements · ${cur().edges.length} relationships`;
+  $('#sel-info').textContent = tr($('#sel-info').textContent);
+  const multi = selNodes().filter(x => x.kind !== 'port').length >= 2;
+  document.querySelectorAll('[data-align]').forEach(b => { b.disabled = !multi; });
+}
+
+function updateCursor() {
+  svg.style.cursor = ui.space || ui.tool === 'pan' ? 'grab' : ui.tool === 'select' ? 'default' : 'crosshair';
+}
+
+/* ================= tools ================= */
+
+function setTool(tool, kind = null, sticky = false) {
+  ui.tool = tool; ui.toolKind = kind; ui.sticky = sticky;
+  ui.pending = null; ui.hover = null;
+  renderPalette(); updateCursor(); updateStatus(); render();
+}
+
+function toolDone() { if (!ui.sticky) setTool('select'); }
+
+function defaultName(kind, d) {
+  const k = KINDS[kind];
+  if (kind === 'note') return '';
+  const cnt = d.nodes.filter(n => n.kind === kind).length + 1;
+  return k.base + (/\s/.test(k.base) ? ' ' : '') + cnt;
+}
+
+function attachPort(port, parent, p) {
+  const dl = Math.abs(p.x - parent.x), dr = Math.abs(parent.x + parent.w - p.x);
+  const dt = Math.abs(p.y - parent.y), db = Math.abs(parent.y + parent.h - p.y);
+  const m = Math.min(dl, dr, dt, db);
+  port.side = m === dl ? 'left' : m === dr ? 'right' : m === dt ? 'top' : 'bottom';
+  const t = port.side === 'top' || port.side === 'bottom' ? (p.x - parent.x) / parent.w : (p.y - parent.y) / parent.h;
+  port.t = Math.round(clamp(t, 0.04, 0.96) * 1000) / 1000;
+}
+
+function placeElement(kind, p, target) {
+  const d = cur(), k = KINDS[kind];
+  const n = { id: uid(), kind, x: snapV(p.x - k.w / 2), y: snapV(p.y - k.h / 2), w: k.w, h: k.h, name: defaultName(kind, d), comps: {}, style: {} };
+  if (kind === 'port') {
+    if (!target || target.kind === 'port' || KINDS[target.kind].shape !== 'rect' || target.kind === 'subject') {
+      updateStatus('Ports must be placed on a block, part or reference – click on its border.', 'error');
+      return;
+    }
+    n.parent = target.id; n.direction = 'none';
+    attachPort(n, target, p);
+  }
+  if (kind === 'requirement') {
+    n.reqId = nextReqId(); n.text = LANG === 'fr' ? 'Le système doit …' : 'The system shall …';
+  }
+  if (kind === 'note') n.text = 'Comment';
+  d.nodes.push(n);
+  ui.sel = new Set([n.id]); ui.selEdge = null;
+  commit(); toolDone(); renderPanel(); render();
+}
+
+function nextReqId() {
+  let max = 0;
+  for (const d of project.diagrams) for (const n of d.nodes) {
+    const m = /(\d+)\s*$/.exec(n.reqId || '');
+    if (n.kind === 'requirement' && m && !String(n.reqId).includes('.')) max = Math.max(max, +m[1]);
+  }
+  return 'REQ-' + (max + 1);
+}
+
+function relCheck(kind, a, b) {
+  if (a === b) return 'Pick two different elements.';
+  const isNote = n => n.kind === 'note', isReq = n => n.kind === 'requirement';
+  if (kind === 'anchor') return isNote(a) || isNote(b) ? null : 'A comment link must start or end on a comment.';
+  if (isNote(a) || isNote(b)) return 'Use a Comment Link to attach a comment.';
+  if ((kind === 'include' || kind === 'extend') && !(a.kind === 'usecase' && b.kind === 'usecase')) return `«${kind}» connects two use cases.`;
+  if (['containment', 'deriveReqt', 'copy'].includes(kind) && !(isReq(a) && isReq(b))) return `${RELS[kind].label} connects two requirements.`;
+  if (['satisfy', 'verify', 'refine'].includes(kind) && !isReq(b)) return `The target of «${RELS[kind].stereo}» must be a requirement.`;
+  const blockish = ['block', 'interfaceBlock', 'constraintBlock', 'valueType'];
+  if (kind === 'generalization' && a.kind !== b.kind && !(blockish.includes(a.kind) && blockish.includes(b.kind))) return 'Generalization connects elements of the same kind.';
+  if (kind === 'generalization' && (a.kind === 'port' || b.kind === 'port')) return 'Ports cannot be generalized.';
+  return null;
+}
+
+function createEdge(kind, a, b) {
+  const err = relCheck(kind, a, b);
+  if (err) { updateStatus(err, 'error'); return false; }
+  const d = cur();
+  const e = { id: uid(), kind, source: a.id, target: b.id, name: '', route: d.route || 'straight', style: {} };
+  d.edges.push(e);
+  ui.selEdge = e.id; ui.sel.clear();
+  commit(); toolDone(); renderPanel(); render();
+  return true;
+}
+
+/* ================= hit testing ================= */
+
+function toWorld(ev) {
+  const r = svg.getBoundingClientRect(), v = view();
+  return { x: (ev.clientX - r.left - v.x) / v.k, y: (ev.clientY - r.top - v.y) / v.k };
+}
+function nodeAtClient(x, y) {
+  const el = document.elementFromPoint(x, y);
+  const g = el && el.closest && el.closest('[data-nid]');
+  return g ? nodeById(g.dataset.nid) : null;
+}
+function edgeAtClient(x, y) {
+  const el = document.elementFromPoint(x, y);
+  const g = el && el.closest && el.closest('[data-eid]');
+  return g ? edgeById(g.dataset.eid) : null;
+}
+
+function computeMoveSet(primary) {
+  const d = cur(), sel = selNodes();
+  const nonPorts = sel.filter(n => n.kind !== 'port');
+  if (!nonPorts.length) return { ports: sel, items: [] };
+  const set = new Set([primary.kind !== 'port' ? primary : nonPorts[0], ...nonPorts]);
+  for (const n of nonPorts) if (KINDS[n.kind].container) for (const m of d.nodes) if (m.kind !== 'port' && contains(n, m)) set.add(m);
+  return { ports: [], items: [...set].map(n => ({ n, x0: n.x, y0: n.y })) };
+}
+
+/* ================= pointer interaction ================= */
+
+svg.addEventListener('pointerdown', ev => {
+  hideMenus();
+  if (ui.editing) commitEditor();
+  if (ev.button === 2) return;
+  const p = toWorld(ev);
+  ui.pointer = p;
+  svg.setPointerCapture(ev.pointerId);
+
+  if (ev.button === 1 || ui.space || ui.tool === 'pan') {
+    ev.preventDefault();
+    const v = view();
+    ui.drag = { type: 'pan', sx: ev.clientX, sy: ev.clientY, v0: { ...v } };
+    svg.style.cursor = 'grabbing';
+    return;
+  }
+
+  const t = ev.target;
+  const h = t.closest && t.closest('[data-handle]');
+  if (h && ui.tool === 'select') {
+    const n = nodeById(h.dataset.owner);
+    ui.drag = { type: 'resize', dir: h.dataset.handle, n, p0: p, r0: { x: n.x, y: n.y, w: n.w, h: n.h } };
+    return;
+  }
+  const ng = t.closest && t.closest('[data-nid]'), eg = t.closest && t.closest('[data-eid]');
+  const hit = ng ? nodeById(ng.dataset.nid) : null;
+
+  if (ui.tool === 'element') { placeElement(ui.toolKind, p, hit || nodeAtClient(ev.clientX, ev.clientY)); return; }
+
+  if (ui.tool === 'relation') {
+    if (ui.pending) {
+      const src = ui.pending;
+      ui.pending = null; ui.hover = null;
+      if (hit) createEdge(ui.toolKind, src, hit);
+      updateStatus(); render();
+      return;
+    }
+    if (hit) { ui.drag = { type: 'connect', src: hit, p0: p }; render(); }
+    else updateStatus('Start on a source element.', 'error');
+    return;
+  }
+
+  /* own double-click detection: the canvas is re-rendered between clicks, so native dblclick is unreliable */
+  const key = hit ? 'n' + hit.id : eg ? 'e' + eg.dataset.eid : null, now = performance.now(), last = ui.lastDown;
+  const dbl = key && last && last.key === key && now - last.t < 450 && Math.hypot(ev.clientX - last.x, ev.clientY - last.y) < 6;
+  ui.lastDown = dbl ? null : { key, t: now, x: ev.clientX, y: ev.clientY };
+  if (dbl) {
+    ui.drag = { type: 'edit', target: hit ? { node: hit } : { edge: edgeById(eg.dataset.eid) } };
+    return;
+  }
+
+  if (hit) {
+    if (ev.shiftKey || ev.ctrlKey || ev.metaKey) {
+      if (ui.sel.has(hit.id)) ui.sel.delete(hit.id); else ui.sel.add(hit.id);
+    } else if (!ui.sel.has(hit.id)) ui.sel = new Set([hit.id]);
+    ui.selEdge = null;
+    if (ui.sel.has(hit.id)) ui.drag = { type: 'move', p0: p, moved: false, ...computeMoveSet(hit) };
+    renderPanel(); render();
+    return;
+  }
+  if (eg) {
+    ui.selEdge = eg.dataset.eid; ui.sel.clear();
+    renderPanel(); render();
+    return;
+  }
+  if (!ev.shiftKey) { ui.sel.clear(); ui.selEdge = null; renderPanel(); }
+  ui.drag = { type: 'rubber', p0: p, p1: p, base: new Set(ui.sel) };
+  render();
+});
+
+svg.addEventListener('pointermove', ev => {
+  const p = toWorld(ev);
+  ui.pointer = p;
+  const dr = ui.drag;
+  $('#coords').textContent = `${Math.round(p.x)}, ${Math.round(p.y)}`;
+
+  if (!dr) {
+    if (ui.pending) { updateHover(ev, ui.pending); render(); }
+    return;
+  }
+  switch (dr.type) {
+    case 'pan': {
+      const v = view();
+      v.x = dr.v0.x + ev.clientX - dr.sx; v.y = dr.v0.y + ev.clientY - dr.sy;
+      render();
+      break;
+    }
+    case 'move': {
+      let dx = p.x - dr.p0.x, dy = p.y - dr.p0.y;
+      if (!dr.moved && Math.hypot(dx, dy) * view().k < 3) return;
+      dr.moved = true;
+      if (dr.ports.length) {
+        for (const pt of dr.ports) { const par = nodeById(pt.parent); if (par) attachPort(pt, par, p); }
+      } else {
+        const a = dr.items[0];
+        dx = snapV(a.x0 + dx) - a.x0; dy = snapV(a.y0 + dy) - a.y0;
+        for (const it of dr.items) { it.n.x = it.x0 + dx; it.n.y = it.y0 + dy; }
+      }
+      render();
+      break;
+    }
+    case 'resize': doResize(dr, p); render(); break;
+    case 'rubber': {
+      dr.p1 = p;
+      const r = normRect(dr.p0, p);
+      ui.sel = new Set(dr.base);
+      for (const n of cur().nodes) {
+        if (n.kind !== 'port' && n.x >= r.x && n.y >= r.y && n.x + n.w <= r.x + r.w && n.y + n.h <= r.y + r.h) ui.sel.add(n.id);
+      }
+      render();
+      break;
+    }
+    case 'connect': updateHover(ev, dr.src); render(); break;
+  }
+});
+
+function updateHover(ev, src) {
+  const n = nodeAtClient(ev.clientX, ev.clientY);
+  ui.hover = n && n !== src ? { node: n, ok: !relCheck(ui.toolKind, src, n) } : null;
+}
+
+svg.addEventListener('pointerup', ev => {
+  const dr = ui.drag;
+  ui.drag = null;
+  if (!dr) return;
+  switch (dr.type) {
+    case 'pan': updateCursor(); saveSoon(); break;
+    case 'move': if (dr.moved) { commit(); renderPanel(); } render(); break;
+    case 'resize': commit(); renderPanel(); render(); break;
+    case 'rubber': renderPanel(); render(); break;
+    case 'edit':
+      if (dr.target.node) { ui.sel = new Set([dr.target.node.id]); ui.selEdge = null; renderPanel(); render(); }
+      startEdit(dr.target);
+      break;
+    case 'connect': {
+      const tgt = nodeAtClient(ev.clientX, ev.clientY);
+      ui.hover = null;
+      if (tgt && tgt !== dr.src) createEdge(ui.toolKind, dr.src, tgt);
+      else if (tgt === dr.src) { ui.pending = dr.src; updateStatus(); }
+      render();
+      break;
+    }
+  }
+});
+
+function doResize(dr, p) {
+  const { n, dir, r0, p0 } = dr, d = cur();
+  const dx = p.x - p0.x, dy = p.y - p0.y;
+  let x1 = r0.x, y1 = r0.y, x2 = r0.x + r0.w, y2 = r0.y + r0.h;
+  if (dir.includes('w')) x1 = snapV(r0.x + dx);
+  if (dir.includes('e')) x2 = snapV(x2 + dx);
+  if (dir.includes('n')) y1 = snapV(r0.y + dy);
+  if (dir.includes('s')) y2 = snapV(y2 + dy);
+  const minW = n.kind === 'actor' ? 24 : 40;
+  if (x2 - x1 < minW) { if (dir.includes('w')) x1 = x2 - minW; else x2 = x1 + minW; }
+  n.x = x1; n.w = x2 - x1;
+  const minH = Math.max(n.kind === 'actor' ? 40 : 24, neededHeight(n, d));
+  if (y2 - y1 < minH) { if (dir.includes('n')) y1 = y2 - minH; else y2 = y1 + minH; }
+  n.y = y1; n.h = y2 - y1;
+}
+
+svg.addEventListener('wheel', ev => {
+  ev.preventDefault();
+  const r = svg.getBoundingClientRect();
+  if (ev.ctrlKey || ev.metaKey) zoomAt(Math.exp(-ev.deltaY * 0.0018), ev.clientX - r.left, ev.clientY - r.top);
+  else {
+    const v = view();
+    if (ev.shiftKey) v.x -= ev.deltaY; else { v.x -= ev.deltaX; v.y -= ev.deltaY; }
+    render(); saveSoon();
+  }
+}, { passive: false });
+
+svg.addEventListener('contextmenu', ev => {
+  ev.preventDefault();
+  if (ui.tool !== 'select') { setTool('select'); return; }
+  const n = nodeAtClient(ev.clientX, ev.clientY), e = !n && edgeAtClient(ev.clientX, ev.clientY);
+  const p = toWorld(ev);
+  if (n) {
+    if (!ui.sel.has(n.id)) { ui.sel = new Set([n.id]); ui.selEdge = null; }
+  } else if (e) { ui.selEdge = e.id; ui.sel.clear(); }
+  renderPanel(); render();
+  showMenu(ev.clientX, ev.clientY, n ? nodeMenu(n) : e ? edgeMenu(e) : canvasMenu(p));
+});
+
+/* palette drag & drop */
+svg.addEventListener('dragover', ev => { ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; });
+svg.addEventListener('drop', ev => {
+  ev.preventDefault();
+  const kind = ev.dataTransfer.getData('text/x-sysml-kind');
+  if (!KINDS[kind]) return;
+  const prev = ui.sticky;
+  ui.sticky = true;
+  placeElement(kind, toWorld(ev), nodeAtClient(ev.clientX, ev.clientY));
+  ui.sticky = prev;
+});
+
+/* ================= view ================= */
+
+function zoomAt(f, sx, sy) {
+  const v = view(), k2 = clamp(v.k * f, 0.15, 4);
+  v.x = sx - (sx - v.x) * (k2 / v.k);
+  v.y = sy - (sy - v.y) * (k2 / v.k);
+  v.k = k2;
+  render(); saveSoon();
+}
+function zoomCenter(f) { const r = svg.getBoundingClientRect(); zoomAt(f, r.width / 2, r.height / 2); }
+
+function fitView() {
+  const d = cur();
+  layoutDiagram(d);
+  const f = d.showFrame !== false ? frameRect(d) : (contentBBox(d) || { x: 0, y: 0, w: 600, h: 400 });
+  const r = svg.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const pad = 30, v = view();
+  v.k = clamp(Math.min((r.width - 2 * pad) / f.w, (r.height - 2 * pad) / f.h), 0.2, 1.4);
+  v.x = (r.width - f.w * v.k) / 2 - f.x * v.k;
+  v.y = (r.height - f.h * v.k) / 2 - f.y * v.k;
+  render(); saveSoon();
+}
+
+/* ================= inline editing ================= */
+
+const editor = $('#inline-editor');
+
+function startEdit(target) {
+  const v = view();
+  let x, y, w, h, val;
+  if (target.node) {
+    const n = target.node;
+    if (n.kind === 'note') { val = n.text || ''; x = n.x; y = n.y; w = n.w; h = Math.max(n.h, 60); }
+    else {
+      val = displayName(n);
+      if (n.kind === 'actor') { w = 150; x = n.x + n.w / 2 - w / 2; y = n.y + n.h + 2; h = 28; }
+      else if (n.kind === 'port') { w = 170; x = n.x + n.w + 4; y = n.y - 30; h = 28; }
+      else { w = Math.max(n.w, 160); x = n.x + n.w / 2 - w / 2; y = n.kind === 'usecase' ? n.y + n.h / 2 - 14 : n.y + (showStereo(n) ? 20 : 4); h = 28; }
+    }
+  } else {
+    const e = target.edge, pts = edgePoints(e, cur());
+    if (!pts) return;
+    const m = polyMid(pts);
+    val = e.name || ''; w = 170; h = 28; x = m.x - w / 2; y = m.y - h / 2;
+  }
+  ui.editing = target;
+  editor.value = val;
+  editor.classList.remove('hidden');
+  editor.style.left = (v.x + x * v.k) + 'px';
+  editor.style.top = (v.y + y * v.k) + 'px';
+  editor.style.width = Math.max(120, w * v.k) + 'px';
+  editor.style.height = Math.max(28, h * v.k) + 'px';
+  editor.dataset.multiline = target.node && target.node.kind === 'note' ? '1' : '';
+  editor.focus(); editor.select();
+}
+
+function commitEditor() {
+  const t = ui.editing;
+  if (!t) return;
+  ui.editing = null;
+  editor.classList.add('hidden');
+  const val = editor.value;
+  if (t.node) {
+    const n = t.node;
+    if (n.kind === 'note') n.text = val;
+    else if (KINDS[n.kind].typed) {
+      const m = /^([^:[\]]*)(?::([^[\]]*))?(?:\[([^\]]*)\])?\s*$/.exec(val.replace(/\n/g, ' '));
+      if (m) { n.name = m[1].trim(); n.type = (m[2] || '').trim(); n.mult = (m[3] || '').trim(); }
+      else n.name = val.trim();
+    } else n.name = val.replace(/\n/g, ' ').trim();
+  } else t.edge.name = val.replace(/\n/g, ' ').trim();
+  commit(); renderPanel(); render();
+}
+function cancelEditor() { ui.editing = null; editor.classList.add('hidden'); }
+
+editor.addEventListener('keydown', ev => {
+  ev.stopPropagation();
+  if (ev.key === 'Escape') { cancelEditor(); ev.preventDefault(); }
+  else if (ev.key === 'Enter' && !(ev.shiftKey && editor.dataset.multiline)) { ev.preventDefault(); commitEditor(); }
+});
+editor.addEventListener('blur', () => commitEditor());
+
+/* ================= editing commands ================= */
+
+function deleteSelection() {
+  const d = cur();
+  if (ui.selEdge) {
+    d.edges = d.edges.filter(e => e.id !== ui.selEdge);
+    ui.selEdge = null;
+  } else if (ui.sel.size) {
+    const del = new Set(ui.sel);
+    for (const n of d.nodes) if (n.kind === 'port' && del.has(n.parent)) del.add(n.id);
+    d.nodes = d.nodes.filter(n => !del.has(n.id));
+    d.edges = d.edges.filter(e => !del.has(e.source) && !del.has(e.target));
+    ui.sel.clear();
+  } else return;
+  commit(); renderPanel(); render();
+}
+
+function copySelection() {
+  const d = cur(), ids = new Set(ui.sel);
+  for (const n of d.nodes) if (n.kind === 'port' && ids.has(n.parent)) ids.add(n.id);
+  const nodes = d.nodes.filter(n => ids.has(n.id) && (n.kind !== 'port' || ids.has(n.parent)));
+  const nid = new Set(nodes.map(n => n.id));
+  const edges = d.edges.filter(e => nid.has(e.source) && nid.has(e.target));
+  return nodes.length ? clone({ nodes, edges }) : null;
+}
+
+function pasteData(data, offset = 24) {
+  if (!data) return;
+  const d = cur(), map = {}, added = [];
+  for (const n of data.nodes) map[n.id] = uid();
+  for (const n of data.nodes) {
+    const c = clone(n);
+    c.id = map[n.id];
+    if (c.parent) c.parent = map[c.parent];
+    else { c.x += offset; c.y += offset; added.push(c.id); }
+    d.nodes.push(c);
+  }
+  for (const e of data.edges) d.edges.push({ ...clone(e), id: uid(), source: map[e.source], target: map[e.target] });
+  ui.sel = new Set(added); ui.selEdge = null;
+  commit(); renderPanel(); render();
+}
+
+function duplicateSelection() { pasteData(copySelection()); }
+
+function reorder(n, front) {
+  const d = cur();
+  d.nodes = d.nodes.filter(m => m !== n);
+  if (front) d.nodes.push(n); else d.nodes.unshift(n);
+  commit(); render();
+}
+
+function fitNode(n) {
+  const d = cur(), k = KINDS[n.kind];
+  if (k.shape === 'rect') {
+    const st = effStyle(n, d), fs = +st.fontSize || 12;
+    let w = textWidth(displayName(n), fs + 1, true);
+    if (showStereo(n)) w = Math.max(w, textWidth('«' + stereoOf(n) + '»', fs - 1));
+    for (const [, lines] of compsOf(n)) for (const l of lines) w = Math.max(w, textWidth(l, fs));
+    if (n.kind === 'requirement') w = Math.max(w, 214);
+    n.w = snapV(clamp(w + 28, 80, 520));
+  } else if (k.shape === 'ellipse') {
+    n.w = snapV(clamp(textWidth(n.name, 12) * 0.85 + 50, 110, 320));
+  } else if (k.shape === 'cube') {
+    const fs = +effStyle(n, d).fontSize || 12;
+    n.w = snapV(clamp(textWidth(n.name, fs + 1, true) + 30 + cubeDepth(n), 80, 400));
+  }
+  if (k.shape !== 'actor' && k.shape !== 'port') n.h = Math.max(24, Math.ceil(neededHeight(n, d)));
+  commit(); renderPanel(); render();
+}
+
+function alignNodes(mode) {
+  const ns = selNodes().filter(n => n.kind !== 'port');
+  if (ns.length < 2) return;
+  const x0 = Math.min(...ns.map(n => n.x)), x1 = Math.max(...ns.map(n => n.x + n.w));
+  const y0 = Math.min(...ns.map(n => n.y)), y1 = Math.max(...ns.map(n => n.y + n.h));
+  if (mode === 'hdist' || mode === 'vdist') {
+    const h = mode === 'hdist';
+    const sorted = [...ns].sort((a, b) => h ? a.x - b.x : a.y - b.y);
+    const total = sorted.reduce((s, n) => s + (h ? n.w : n.h), 0);
+    const gap = ((h ? x1 - x0 : y1 - y0) - total) / (sorted.length - 1);
+    let pos = h ? x0 : y0;
+    for (const n of sorted) { if (h) { n.x = Math.round(pos); pos += n.w + gap; } else { n.y = Math.round(pos); pos += n.h + gap; } }
+  } else {
+    for (const n of ns) {
+      switch (mode) {
+        case 'left': n.x = x0; break;
+        case 'right': n.x = x1 - n.w; break;
+        case 'hcenter': n.x = Math.round((x0 + x1) / 2 - n.w / 2); break;
+        case 'top': n.y = y0; break;
+        case 'bottom': n.y = y1 - n.h; break;
+        case 'vcenter': n.y = Math.round((y0 + y1) / 2 - n.h / 2); break;
+      }
+    }
+  }
+  commit(); renderPanel(); render();
+}
+
+function reverseEdge(e) {
+  [e.source, e.target] = [e.target, e.source];
+  [e.multS, e.multT] = [e.multT, e.multS];
+  [e.roleS, e.roleT] = [e.roleT, e.roleS];
+  commit(); renderPanel(); render();
+}
+
+function selectAll() {
+  ui.sel = new Set(cur().nodes.filter(n => n.kind !== 'port').map(n => n.id));
+  ui.selEdge = null;
+  renderPanel(); render();
+}
+
+/* ================= diagrams ================= */
+
+function createDiagram(type) {
+  const t = DIAGRAM_TYPES[type];
+  const n = project.diagrams.filter(d => d.type === type).length + 1;
+  const d = {
+    id: uid(), type, name: `${tr(t.label)} ${n}`, frameKind: t.frameKind, context: '',
+    theme: 'cameo', showFrame: true, showGrid: true, route: type === 'bdd' ? 'ortho' : 'straight',
+    kindStyles: {}, nodes: [], edges: [],
+  };
+  project.diagrams.push(d);
+  commit();
+  switchDiagram(d.id);
+}
+
+function switchDiagram(id) {
+  flushCommit();
+  if (ui.editing) commitEditor();
+  ui.activeId = id;
+  ui.sel.clear(); ui.selEdge = null; ui.pending = null;
+  const fresh = !ui.views[id];
+  setTool('select');
+  renderAll();
+  if (fresh) fitView();
+  saveSoon();
+}
+
+function duplicateDiagram(d) {
+  const c = clone(d), map = {};
+  c.id = uid(); c.name = d.name + ' (copy)';
+  for (const n of c.nodes) { map[n.id] = uid(); }
+  for (const n of c.nodes) { n.id = map[n.id]; if (n.parent) n.parent = map[n.parent]; }
+  for (const e of c.edges) { e.id = uid(); e.source = map[e.source]; e.target = map[e.target]; }
+  project.diagrams.splice(project.diagrams.indexOf(d) + 1, 0, c);
+  commit(); switchDiagram(c.id);
+}
+
+function deleteDiagram(d) {
+  if (project.diagrams.length <= 1) { updateStatus('A project needs at least one diagram.', 'error'); return; }
+  if (!confirm(tr(`Delete the diagram "${d.name}"? (You can undo with Ctrl+Z.)`))) return;
+  const i = project.diagrams.indexOf(d);
+  project.diagrams.splice(i, 1);
+  commit();
+  switchDiagram(project.diagrams[Math.max(0, i - 1)].id);
+}
+
+function renameDiagram(d) {
+  const name = prompt(tr('Diagram name'), d.name);
+  if (name && name.trim()) { d.name = name.trim(); commit(); renderAll(); }
+}
+
+/* ================= DOM helpers ================= */
+
+function mk(tag, attrs = {}, ...children) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = attrs.class === 'dg-name' ? v : tr(v);
+    else if (k === 'html') e.innerHTML = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : ['title', 'aria-label', 'placeholder'].includes(k) ? tr(v) : v);
+  }
+  for (const c of children) if (c != null) e.append(c);
+  return e;
+}
+
+const ICONS = {
+  spark: '<path d="M12 3l2 6.5L20.5 12 14 14.5 12 21l-2-6.5L3.5 12 10 9.5z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
+  zoomIn: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6M8 11h6"/>',
+  zoomOut: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M8 11h6"/>',
+  fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  grid: '<path d="M4 4h16v16H4zM4 10h16M4 15h16M10 4v16M15 4v16"/>',
+  magnet: '<path d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z"/><path d="M6 8h4M14 8h4"/>',
+  alignLeft: '<path d="M4 3v18"/><rect x="8" y="6" width="11" height="4" rx="1"/><rect x="8" y="14" width="7" height="4" rx="1"/>',
+  alignHCenter: '<path d="M12 3v18"/><rect x="6" y="6" width="12" height="4" rx="1"/><rect x="8" y="14" width="8" height="4" rx="1"/>',
+  alignRight: '<path d="M20 3v18"/><rect x="5" y="6" width="11" height="4" rx="1"/><rect x="9" y="14" width="7" height="4" rx="1"/>',
+  alignTop: '<path d="M3 4h18"/><rect x="6" y="8" width="4" height="11" rx="1"/><rect x="14" y="8" width="4" height="7" rx="1"/>',
+  alignVCenter: '<path d="M3 12h18"/><rect x="6" y="6" width="4" height="12" rx="1"/><rect x="14" y="8" width="4" height="8" rx="1"/>',
+  alignBottom: '<path d="M3 20h18"/><rect x="6" y="5" width="4" height="11" rx="1"/><rect x="14" y="9" width="4" height="7" rx="1"/>',
+  distH: '<path d="M4 4v16M20 4v16"/><rect x="10" y="7" width="4" height="10" rx="1"/>',
+  distV: '<path d="M4 4h16M4 20h16"/><rect x="7" y="10" width="10" height="4" rx="1"/>',
+  image: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/>',
+  code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',
+  save: '<path d="M12 3v12M8 11l4 4 4-4M4 17v3h16v-3"/>',
+  open: '<path d="M12 15V3M8 7l4-4 4 4M4 17v3h16v-3"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.7M12 17.2v.1"/>',
+  layout: '<rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="12" width="8" height="8" rx="1"/><rect x="14" y="12" width="7" height="8" rx="1"/>',
+  pointer: '<path d="M6 3l12 7-5.5 1.5L10 17z"/>',
+  hand: '<path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5V4.5a1.5 1.5 0 0 1 3 0V11M14 10.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-.5a6 6 0 0 1-5-2.7L3.3 13.5a1.5 1.5 0 0 1 2.4-1.8L8 14"/>',
+  file: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>',
+};
+function icon(name, size = 18) {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+function iconBtn(name, title, onclick, cls = 'icon-btn') {
+  return mk('button', { class: cls, title, 'aria-label': title, html: icon(name, 15), onclick });
+}
+
+/* ================= explorer & palette ================= */
+
+function renderExplorer() {
+  const ul = $('#diagram-list');
+  ul.innerHTML = '';
+  const active = cur();
+  for (const d of project.diagrams) {
+    const t = DIAGRAM_TYPES[d.type];
+    ul.append(mk('li', { class: 'dg' + (d === active ? ' active' : ''), title: `${t.label} – double-click to rename`, onclick: () => { if (d !== cur()) switchDiagram(d.id); }, ondblclick: () => renameDiagram(d) },
+      mk('span', { class: 'badge', style: `--c:${t.color}`, text: t.short }),
+      mk('span', { class: 'dg-name', text: d.name }),
+      mk('span', { class: 'dg-actions' },
+        iconBtn('edit', 'Rename', ev => { ev.stopPropagation(); renameDiagram(d); }),
+        iconBtn('copy', 'Duplicate', ev => { ev.stopPropagation(); duplicateDiagram(d); }),
+        iconBtn('trash', 'Delete', ev => { ev.stopPropagation(); deleteDiagram(d); }))));
+  }
+  $('#project-name').textContent = project.name || 'Untitled project';
+}
+
+function renderPalette() {
+  const d = cur(), pal = PALETTE[d.type], box = $('#palette');
+  box.innerHTML = '';
+  $('#palette-title').textContent = tr(DIAGRAM_TYPES[d.type].label);
+  const tools = mk('div', { class: 'pal-tools' },
+    mk('button', { class: 'pal-tool' + (ui.tool === 'select' ? ' on' : ''), title: 'Select (V)', html: icon('pointer', 16) + '<span>' + tr('Select') + '</span>', onclick: () => setTool('select') }),
+    mk('button', { class: 'pal-tool' + (ui.tool === 'pan' ? ' on' : ''), title: 'Pan (H)', html: icon('hand', 16) + '<span>' + tr('Pan') + '</span>', onclick: () => setTool('pan') }));
+  box.append(tools);
+
+  const group = (title, kinds, tool) => {
+    box.append(mk('div', { class: 'pal-group-title', text: title }));
+    const grid = mk('div', { class: 'pal-grid' });
+    for (const kind of kinds) {
+      const def = tool === 'element' ? KINDS[kind] : RELS[kind];
+      const on = ui.tool === tool && ui.toolKind === kind;
+      const b = mk('button', {
+        class: 'pal-item' + (on ? ' on' : '') + (on && ui.sticky ? ' sticky' : ''),
+        title: tool === 'element' ? `${def.label} – click then click on the canvas, or drag it onto the canvas` : `${def.label} – ${def.hint}`,
+        draggable: tool === 'element' ? 'true' : null,
+        html: paletteIcon(kind) + `<span>${esc(tr(def.label))}</span>`,
+        onclick: () => setTool(tool, kind, false),
+        ondblclick: () => setTool(tool, kind, true),
+      });
+      if (tool === 'element') b.addEventListener('dragstart', ev => { ev.dataTransfer.setData('text/x-sysml-kind', kind); ev.dataTransfer.effectAllowed = 'copy'; });
+      grid.append(b);
+    }
+    box.append(grid);
+  };
+  group('Elements', pal.elements, 'element');
+  group('Relationships', pal.relations, 'relation');
+}
+
+/* ================= properties panel ================= */
+
+function afterEdit() { render(); commitSoon(); }
+
+function row(label, control, cls = '') {
+  return mk('label', { class: 'row ' + cls }, mk('span', { class: 'lbl', text: label }), control);
+}
+function fText(label, val, set, o = {}) {
+  const inp = mk(o.multi ? 'textarea' : 'input', { class: 'inp', placeholder: o.ph || '', rows: o.rows, spellcheck: 'false' });
+  if (!o.multi) inp.type = 'text';
+  inp.value = val ?? '';
+  inp.addEventListener('input', () => { set(inp.value); afterEdit(); if (o.after) o.after(); });
+  return row(label, inp, o.multi ? 'stack' : '');
+}
+function fNum(label, val, set, o = {}) {
+  const inp = mk('input', { class: 'inp num', type: 'number', min: o.min, max: o.max, step: o.step || 1 });
+  inp.value = val ?? '';
+  inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (!isNaN(v)) { set(v); afterEdit(); } });
+  return row(label, inp);
+}
+function fColor(label, val, set) {
+  const inp = mk('input', { class: 'color', type: 'color' });
+  inp.value = /^#[0-9a-f]{6}$/i.test(val) ? val : '#000000';
+  const hex = mk('span', { class: 'hex', text: inp.value });
+  inp.addEventListener('input', () => { hex.textContent = inp.value; set(inp.value); afterEdit(); });
+  return row(label, mk('span', { class: 'color-wrap' }, inp, hex));
+}
+function fCheck(label, val, set, after) {
+  const inp = mk('input', { type: 'checkbox' });
+  inp.checked = !!val;
+  inp.addEventListener('change', () => { set(inp.checked); afterEdit(); if (after) after(); });
+  return mk('label', { class: 'check' }, inp, mk('span', { text: label }));
+}
+function fSelect(label, val, options, set, after) {
+  const sel = mk('select', { class: 'inp' });
+  for (const [v, l] of options) sel.append(mk('option', { value: v, text: l ?? v }));
+  sel.value = val;
+  sel.addEventListener('change', () => { set(sel.value); afterEdit(); if (after) after(); });
+  return row(label, sel);
+}
+function btn(label, onclick, cls = '') { return mk('button', { class: 'btn ' + cls, text: label, onclick }); }
+function btnRow(...buttons) { return mk('div', { class: 'btn-row' }, ...buttons); }
+function sec(box, title, open = true) {
+  const body = mk('div', { class: 'psec-body' });
+  const s = mk('details', { class: 'psec', open }, mk('summary', { class: 'psec-title', text: title }), body);
+  box.append(s);
+  return body;
+}
+
+function renderPanel() {
+  const box = $('#props');
+  box.innerHTML = '';
+  const d = cur(), sel = selNodes(), e = ui.selEdge && edgeById(ui.selEdge);
+  if (e) { $('#props-title').textContent = RELS[e.kind].label; edgePanel(box, e); }
+  else if (sel.length === 1) { $('#props-title').textContent = KINDS[sel[0].kind].label; nodePanel(box, sel[0]); }
+  else if (sel.length > 1) { $('#props-title').textContent = `${sel.length} elements`; multiPanel(box, sel); }
+  else { $('#props-title').textContent = 'Diagram'; diagramPanel(box, d); }
+  $('#props-title').textContent = tr($('#props-title').textContent);
+  updateSelInfo();
+}
+
+function nodePanel(box, n) {
+  const k = KINDS[n.kind];
+  let s = sec(box, 'General');
+  if (n.kind !== 'note') s.append(fText('Name', n.name, v => { n.name = v; }));
+  if (k.typed) {
+    s.append(fText('Type', n.type, v => { n.type = v; }, { ph: n.kind === 'port' ? 'e.g. Torque' : 'e.g. Generator' }));
+    s.append(fText('Multiplicity', n.mult, v => { n.mult = v; }, { ph: 'e.g. 1..*' }));
+  }
+  if (n.kind === 'port') s.append(fSelect('Direction', n.direction || 'none', [['none', 'None'], ['in', 'In'], ['out', 'Out'], ['inout', 'In / Out']], v => { n.direction = v; }));
+  if (n.kind === 'requirement') {
+    s.append(fText('Id', n.reqId, v => { n.reqId = v; }));
+    s.append(fText('Text', n.text, v => { n.text = v; }, { multi: true, rows: 4 }));
+  }
+  if (n.kind === 'note') s.append(fText('Text', n.text, v => { n.text = v; }, { multi: true, rows: 5 }));
+  s.append(fText('Stereotype', n.stereo || '', v => { n.stereo = v.trim() || undefined; }, { ph: k.stereo }));
+  s.append(fCheck('Show stereotype', showStereo(n), v => { n.showStereo = v; }));
+
+  if (k.shape === 'rect' && n.kind !== 'subject' || k.shape === 'ellipse') {
+    s = sec(box, 'Compartments');
+    const keys = compKeys(n);
+    if (!keys.length) s.append(mk('p', { class: 'muted', text: 'No compartments yet. Add one to list properties, values or operations.' }));
+    for (const key of keys) {
+      s.append(fText(key, ((n.comps && n.comps[key]) || []).join('\n'), v => {
+        n.comps = n.comps || {};
+        n.comps[key] = v.split('\n').map(l => l.trimEnd()).filter(l => l.trim());
+      }, { multi: true, rows: 2, ph: COMP_HINTS[key] || 'one entry per line' }));
+    }
+    s.append(fCheck('Show empty compartments', !!n.showEmpty, v => { n.showEmpty = v; }));
+    s.append(btnRow(btn('+ Add compartment', () => {
+      const t = prompt(tr('Compartment name (e.g. "flow properties", "ports")'));
+      if (t && t.trim()) { n.comps = n.comps || {}; n.comps[t.trim()] = n.comps[t.trim()] || []; n.showEmpty = true; commit(); renderPanel(); render(); }
+    })));
+  }
+
+  s = sec(box, 'Position & size');
+  if (n.kind === 'port') {
+    s.append(fSelect('Side', n.side, [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom']], v => { n.side = v; }));
+    const range = mk('input', { type: 'range', min: 0.04, max: 0.96, step: 0.01, class: 'range' });
+    range.value = n.t ?? 0.5;
+    range.addEventListener('input', () => { n.t = +range.value; afterEdit(); });
+    s.append(row('Position', range));
+  } else {
+    const g = mk('div', { class: 'grid4' });
+    for (const key of ['x', 'y', 'w', 'h']) {
+      const inp = mk('input', { class: 'inp num', type: 'number', step: 1 });
+      inp.value = Math.round(n[key]);
+      inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (!isNaN(v)) { n[key] = key === 'w' || key === 'h' ? Math.max(20, v) : v; afterEdit(); } });
+      g.append(mk('label', { class: 'mini' }, mk('span', { text: key.toUpperCase() }), inp));
+    }
+    s.append(g);
+    s.append(btnRow(btn('Fit to content', () => fitNode(n)), btn('Front', () => reorder(n, true)), btn('Back', () => reorder(n, false))));
+  }
+
+  styleSection(box, [n]);
+
+  s = sec(box, 'Relationships', false);
+  const d = cur(), rels = d.edges.filter(e => e.source === n.id || e.target === n.id);
+  if (!rels.length) s.append(mk('p', { class: 'muted', text: 'Not connected yet. Pick a relationship in the palette and drag from this element.' }));
+  for (const e of rels) {
+    const other = nodeById(e.source === n.id ? e.target : e.source);
+    s.append(mk('button', { class: 'link-row', onclick: () => { ui.sel.clear(); ui.selEdge = e.id; renderPanel(); render(); } },
+      mk('span', { class: 'tag', text: RELS[e.kind].label }),
+      mk('span', { text: (e.source === n.id ? '→ ' : '← ') + (other ? (other.name || KINDS[other.kind].label) : '?') })));
+  }
+
+  box.append(mk('div', { class: 'panel-foot' }, btn('Duplicate', duplicateSelection), btn('Delete', deleteSelection, 'danger')));
+}
+
+function styleSection(box, nodes) {
+  const d = cur(), st = effStyle(nodes[0], d);
+  const s = sec(box, 'Style');
+  const set = key => v => { for (const n of nodes) (n.style || (n.style = {}))[key] = v; };
+
+  const sw = mk('div', { class: 'swatches' });
+  for (const p of SWATCHES) {
+    sw.append(mk('button', {
+      class: 'swatch', title: p.name, style: `background:linear-gradient(${p.fill},${p.fill2});border-color:${p.stroke}`,
+      onclick: () => { for (const n of nodes) n.style = Object.assign(n.style || {}, { fill: p.fill, fill2: p.fill2, stroke: p.stroke }); commit(); render(); renderPanel(); },
+    }));
+  }
+  s.append(sw);
+  s.append(fColor('Fill', st.fill, set('fill')));
+  s.append(fColor('Gradient end', st.fill2, set('fill2')));
+  s.append(fColor('Border', st.stroke, set('stroke')));
+  s.append(fColor('Text', st.text, set('text')));
+  s.append(fNum('Border width', st.strokeWidth, set('strokeWidth'), { min: 0.5, max: 6, step: 0.5 }));
+  s.append(fNum('Font size', st.fontSize, set('fontSize'), { min: 8, max: 28 }));
+  s.append(fNum('Corner radius', st.radius, set('radius'), { min: 0, max: 30 }));
+  s.append(mk('div', { class: 'checks' },
+    fCheck('Gradient', st.gradient, set('gradient')),
+    fCheck('Shadow', st.shadow, set('shadow')),
+    fCheck('Dashed border', st.dashed, set('dashed'))));
+
+  const buttons = [
+    btn('Copy style', () => { ui.styleClip = clone(effStyle(nodes[0], d)); updateStatus('Style copied – select elements and press "Paste style".'); }),
+    btn('Paste style', () => { if (!ui.styleClip) return updateStatus('Copy a style first.', 'error'); for (const n of nodes) n.style = clone(ui.styleClip); commit(); render(); renderPanel(); }),
+    btn('Reset', () => { for (const n of nodes) n.style = {}; commit(); render(); renderPanel(); }),
+  ];
+  s.append(btnRow(...buttons));
+  const kinds = [...new Set(nodes.map(n => n.kind))];
+  if (kinds.length === 1) {
+    const kl = KINDS[kinds[0]].label;
+    s.append(btnRow(btn(`Use as default for every ${kl} in this diagram`, () => {
+      d.kindStyles = d.kindStyles || {};
+      d.kindStyles[kinds[0]] = Object.assign({}, d.kindStyles[kinds[0]], nodes[0].style);
+      for (const n of d.nodes) if (n.kind === kinds[0]) n.style = {};
+      commit(); render(); renderPanel();
+      updateStatus(`Style applied to all ${kl} elements of this diagram.`);
+    }, 'wide')));
+  }
+}
+
+function multiPanel(box, nodes) {
+  let s = sec(box, 'Arrange');
+  const al = mk('div', { class: 'align-grid' });
+  for (const [m, ic, t] of [['left', 'alignLeft', 'Align left'], ['hcenter', 'alignHCenter', 'Align centers horizontally'], ['right', 'alignRight', 'Align right'],
+    ['top', 'alignTop', 'Align top'], ['vcenter', 'alignVCenter', 'Align middles'], ['bottom', 'alignBottom', 'Align bottom'],
+    ['hdist', 'distH', 'Distribute horizontally'], ['vdist', 'distV', 'Distribute vertically']]) {
+    al.append(iconBtn(ic, t, () => alignNodes(m), 'icon-btn big'));
+  }
+  s.append(al);
+  const same = nodes.filter(n => n.kind !== 'port');
+  if (same.length) styleSection(box, same);
+  box.append(mk('div', { class: 'panel-foot' }, btn('Duplicate', duplicateSelection), btn('Delete', deleteSelection, 'danger')));
+}
+
+function edgePanel(box, e) {
+  const d = cur(), rel = RELS[e.kind], th = themeOf(d);
+  let s = sec(box, 'General');
+  const kinds = [...new Set([...PALETTE[d.type].relations, e.kind])];
+  s.append(fSelect('Type', e.kind, kinds.map(k => [k, RELS[k].label]), v => { e.kind = v; }, renderPanel));
+  s.append(fText(e.kind === 'itemFlow' ? 'Item' : 'Name', e.name, v => { e.name = v; }, { ph: e.kind === 'itemFlow' ? 'conveyed item, e.g. torque' : '' }));
+  if (rel.stereo) s.append(fCheck(`Show «${rel.stereo}»`, e.showStereo !== false, v => { e.showStereo = v; }));
+  if (rel.ends && !rel.end) s.append(fCheck('Navigable (arrow at target)', !!e.navigable, v => { e.navigable = v; }));
+  const a = nodeById(e.source), b = nodeById(e.target);
+  s.append(mk('p', { class: 'muted', text: `From “${a ? a.name || KINDS[a.kind].label : '?'}” to “${b ? b.name || KINDS[b.kind].label : '?'}”` }));
+
+  if (rel.ends) {
+    s = sec(box, 'Ends');
+    s.append(fText('Source mult.', e.multS, v => { e.multS = v; }, { ph: 'e.g. 1' }));
+    s.append(fText('Source role', e.roleS, v => { e.roleS = v; }));
+    s.append(fText('Target mult.', e.multT, v => { e.multT = v; }, { ph: 'e.g. 0..*' }));
+    s.append(fText('Target role', e.roleT, v => { e.roleT = v; }));
+  }
+
+  s = sec(box, 'Line');
+  e.style = e.style || {};
+  s.append(fSelect('Routing', e.route || 'straight', [['straight', 'Straight'], ['ortho', 'Orthogonal']], v => { e.route = v; }));
+  s.append(fSelect('Line style', e.style.dash || 'default', [['default', 'Default'], ['solid', 'Solid'], ['dashed', 'Dashed']], v => { e.style.dash = v === 'default' ? undefined : v; }));
+  s.append(fColor('Color', e.style.stroke || th.edge, v => { e.style.stroke = v; }));
+  s.append(fNum('Width', e.style.width || (rel.light ? 1 : 1.2), v => { e.style.width = v; }, { min: 0.5, max: 6, step: 0.5 }));
+  s.append(btnRow(btn('Reverse direction', () => reverseEdge(e)), btn('Reset style', () => { e.style = {}; commit(); render(); renderPanel(); })));
+  box.append(mk('div', { class: 'panel-foot' }, btn('Delete', deleteSelection, 'danger')));
+}
+
+function diagramPanel(box, d) {
+  const t = DIAGRAM_TYPES[d.type];
+  let s = sec(box, 'Diagram');
+  s.append(mk('div', { class: 'type-line' }, mk('span', { class: 'badge', style: `--c:${t.color}`, text: t.short }), mk('span', { text: t.label })));
+  s.append(fText('Name', d.name, v => { d.name = v; }, { after: renderExplorer }));
+  s.append(fText('Context', d.context, v => { d.context = v; }, { ph: d.type === 'ibd' ? 'owning block, e.g. Wind Turbine' : 'package, e.g. Structure' }));
+  s.append(fSelect('Frame kind', d.frameKind || t.frameKind, ['Package', 'Model', 'Model Library', 'Block', 'Requirement', 'Constraint Block'].map(x => [x, x]), v => { d.frameKind = v; }));
+  s.append(fCheck('Show diagram frame', d.showFrame !== false, v => { d.showFrame = v; }));
+
+  s = sec(box, 'Appearance');
+  s.append(fSelect('Theme', d.theme || 'cameo', Object.entries(THEMES).map(([k, v]) => [k, v.label]), v => { d.theme = v; d.background = undefined; }, renderPanel));
+  const th = themeOf(d);
+  s.append(mk('div', { class: 'theme-preview', html: ['block', 'usecase', 'requirement'].map(k => paletteIconThemed(th, k)).join('') }));
+  s.append(fColor('Background', d.background || th.bg, v => { d.background = v; }));
+  s.append(fCheck('Show grid', d.showGrid !== false, v => { d.showGrid = v; }));
+  s.append(fSelect('New lines', d.route || 'straight', [['straight', 'Straight'], ['ortho', 'Orthogonal']], v => { d.route = v; }));
+  s.append(btnRow(
+    btn('All lines straight', () => { d.edges.forEach(e => { e.route = 'straight'; }); commit(); render(); }),
+    btn('All orthogonal', () => { d.edges.forEach(e => { e.route = 'ortho'; }); commit(); render(); })));
+  s.append(btnRow(btn('Clear all custom styles', () => {
+    if (!confirm(tr('Remove every custom color/style in this diagram and use the theme only?'))) return;
+    d.nodes.forEach(n => { n.style = {}; }); d.edges.forEach(e => { e.style = {}; }); d.kindStyles = {};
+    commit(); render(); renderPanel();
+  }, 'wide')));
+
+  s = sec(box, 'How to');
+  s.append(mk('ul', { class: 'tips', html: [
+    ...(LANG === 'fr' ? ['Le plus rapide : « Décrire avec l’IA », en haut. Écris ton système avec tes mots.', 'Clique sur un élément de la palette, puis dans la zone.', 'Pour relier, choisis une relation puis glisse de la source à la cible.', 'Double-clique sur un élément pour le renommer.', 'Un port se place sur le bord d’un bloc ou d’une partie.'] : [
+    'Pick an element in the palette, then click on the canvas (or drag it in).',
+    'Pick a relationship, then drag from the source to the target element.',
+    'Double-click an element to rename it. For parts and ports type <code>name : Type [1]</code>.',
+    'Ports: choose Port and click on the border of a block or part.',
+    'Select something to edit its compartments, colors and fonts on the right.',
+  ])].map(x => `<li>${x}</li>`).join('') }));
+}
+
+function paletteIconThemed(th, kind) {
+  const st = Object.assign({}, th.base, th.kinds[kind] || {});
+  const fill = st.gradient ? `url(#tp_${kind})` : st.fill;
+  const grad = `<defs><linearGradient id="tp_${kind}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${st.fill}"/><stop offset="1" stop-color="${st.fill2}"/></linearGradient></defs>`;
+  const shape = kind === 'usecase'
+    ? `<ellipse cx="40" cy="22" rx="36" ry="17" fill="${fill}" stroke="${st.stroke}" stroke-width="1.5"/>`
+    : `<rect x="4" y="4" width="72" height="36" rx="${st.radius}" fill="${fill}" stroke="${st.stroke}" stroke-width="1.5"/><path d="M4 18h72" stroke="${st.stroke}"/>`;
+  return `<svg width="80" height="44" viewBox="0 0 80 44">${grad}${shape}</svg>`;
+}
+
+/* ================= menus ================= */
+
+function hideMenus() { document.querySelectorAll('.menu').forEach(m => m.classList.add('hidden')); }
+
+function showMenu(x, y, items) {
+  const m = $('#ctx-menu');
+  m.innerHTML = '';
+  for (const it of items) {
+    if (it === '-') { m.append(mk('div', { class: 'menu-sep' })); continue; }
+    m.append(mk('button', { class: 'menu-item' + (it.danger ? ' danger' : ''), disabled: it.disabled, onclick: () => { hideMenus(); it.action(); } },
+      mk('span', { text: it.label }), it.key ? mk('kbd', { text: it.key }) : null));
+  }
+  m.classList.remove('hidden');
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.min(x, innerWidth - r.width - 8) + 'px';
+  m.style.top = Math.min(y, innerHeight - r.height - 8) + 'px';
+}
+
+function nodeMenu(n) {
+  return [
+    { label: 'Rename', key: 'F2', action: () => startEdit({ node: n }) },
+    { label: 'Duplicate', key: 'Ctrl+D', action: duplicateSelection },
+    { label: 'Copy', key: 'Ctrl+C', action: () => { ui.clipboard = copySelection(); } },
+    '-',
+    { label: 'Fit to content', action: () => fitNode(n), disabled: n.kind === 'port' },
+    { label: 'Bring to front', action: () => reorder(n, true) },
+    { label: 'Send to back', action: () => reorder(n, false) },
+    '-',
+    { label: 'Copy style', action: () => { ui.styleClip = clone(effStyle(n, cur())); } },
+    { label: 'Paste style', disabled: !ui.styleClip, action: () => { for (const m of selNodes()) m.style = clone(ui.styleClip); commit(); render(); renderPanel(); } },
+    { label: 'Reset style', action: () => { for (const m of selNodes()) m.style = {}; commit(); render(); renderPanel(); } },
+    '-',
+    { label: 'Delete', key: 'Del', danger: true, action: deleteSelection },
+  ];
+}
+
+function edgeMenu(e) {
+  return [
+    { label: 'Edit label', action: () => startEdit({ edge: e }) },
+    { label: e.route === 'ortho' ? 'Make straight' : 'Make orthogonal', action: () => { e.route = e.route === 'ortho' ? 'straight' : 'ortho'; commit(); render(); renderPanel(); } },
+    { label: 'Reverse direction', action: () => reverseEdge(e) },
+    { label: 'Reset style', action: () => { e.style = {}; commit(); render(); renderPanel(); } },
+    '-',
+    { label: 'Delete', key: 'Del', danger: true, action: deleteSelection },
+  ];
+}
+
+function canvasMenu(p) {
+  return [
+    { label: 'Paste', key: 'Ctrl+V', disabled: !ui.clipboard, action: () => {
+      const data = clone(ui.clipboard), roots = data.nodes.filter(n => !n.parent);
+      const x0 = Math.min(...roots.map(n => n.x)), y0 = Math.min(...roots.map(n => n.y));
+      for (const n of roots) { n.x += snapV(p.x) - x0; n.y += snapV(p.y) - y0; }
+      pasteData(data, 0);
+    } },
+    { label: 'Select all', key: 'Ctrl+A', action: selectAll },
+    { label: 'Fit diagram to window', key: 'Shift+1', action: fitView },
+    '-',
+    { label: 'Export as SVG', action: exportSVG },
+    { label: 'Export as PNG', action: exportPNG },
+  ];
+}
+
+/* ================= import / export ================= */
+
+function fileBase() { return (cur().name || 'diagram').replace(/[^\w\-]+/g, '_'); }
+
+function download(blob, name) {
+  const a = mk('a', { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function exportSVG() {
+  download(new Blob([exportSVGString(cur())], { type: 'image/svg+xml' }), fileBase() + '.svg');
+  render();
+}
+
+function exportPNG() {
+  const s = exportSVGString(cur());
+  render();
+  const img = new Image(), scale = 2;
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = img.width * scale; c.height = img.height * scale;
+    const g = c.getContext('2d');
+    g.scale(scale, scale); g.drawImage(img, 0, 0);
+    c.toBlob(b => download(b, fileBase() + '.png'), 'image/png');
+  };
+  img.onerror = () => updateStatus('PNG export failed in this browser – try SVG.', 'error');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+}
+
+function saveProjectFile() {
+  flushCommit();
+  const data = { format: 'sysml-studio', version: 1, project };
+  download(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), (project.name || 'sysml-project').replace(/[^\w\-]+/g, '_') + '.json');
+  updateStatus('Project saved as a .json file. Open it again with the "Open" button.');
+}
+
+function openProjectFile(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      const p = data.project || data;
+      if (!Array.isArray(p.diagrams) || !p.diagrams.length) throw new Error('no diagrams');
+      if (!projetSain(p)) throw new Error('unsafe project');
+      loadProject(p);
+      updateStatus(`Opened "${p.name || file.name}".`);
+    } catch (e) { updateStatus('This file is not a SysML Studio project.', 'error'); }
+  };
+  r.readAsText(file);
+}
+
+function loadProject(p) {
+  project = p;
+  ui.views = {}; ui.activeId = p.diagrams[0].id;
+  ui.sel.clear(); ui.selEdge = null;
+  resetHistory(); saveLocal();
+  switchDiagram(ui.activeId);
+}
+
+/* ================= keyboard ================= */
+
+function isTyping(el) { return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable); }
+
+document.addEventListener('keydown', ev => {
+  if (isTyping(ev.target)) return;
+  const ctrl = ev.ctrlKey || ev.metaKey, key = ev.key.toLowerCase();
+  if (key === ' ' && !ui.space) { ui.space = true; updateCursor(); ev.preventDefault(); return; }
+  if (ctrl && key === 'z' && !ev.shiftKey) { undo(); ev.preventDefault(); return; }
+  if (ctrl && (key === 'y' || (key === 'z' && ev.shiftKey))) { redo(); ev.preventDefault(); return; }
+  if (ctrl && key === 'c') { ui.clipboard = copySelection(); if (ui.clipboard) updateStatus(`${ui.clipboard.nodes.length} element(s) copied.`); return; }
+  if (ctrl && key === 'v') { pasteData(ui.clipboard && clone(ui.clipboard)); ev.preventDefault(); return; }
+  if (ctrl && key === 'd') { duplicateSelection(); ev.preventDefault(); return; }
+  if (ctrl && key === 'a') { selectAll(); ev.preventDefault(); return; }
+  if (ctrl && key === 's') { saveProjectFile(); ev.preventDefault(); return; }
+  if (ctrl && (key === '=' || key === '+')) { zoomCenter(1.2); ev.preventDefault(); return; }
+  if (ctrl && key === '-') { zoomCenter(1 / 1.2); ev.preventDefault(); return; }
+  if (ctrl) return;
+  if (key === 'delete' || key === 'backspace') { deleteSelection(); ev.preventDefault(); return; }
+  if (key === 'escape') {
+    hideMenus();
+    if (ui.tool !== 'select' || ui.pending) setTool('select');
+    else { ui.sel.clear(); ui.selEdge = null; renderPanel(); render(); }
+    return;
+  }
+  if (key === 'f2') { const n = selNodes()[0]; if (n) startEdit({ node: n }); else if (ui.selEdge) startEdit({ edge: edgeById(ui.selEdge) }); ev.preventDefault(); return; }
+  if (key === 'v') { setTool('select'); return; }
+  if (key === 'h') { setTool('pan'); return; }
+  if (ev.key === '!' || (key === '1' && ev.shiftKey)) { fitView(); return; }
+  const arrows = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
+  if (arrows) {
+    const ns = selNodes().filter(n => n.kind !== 'port');
+    if (!ns.length) return;
+    const step = ev.shiftKey ? 10 : 1, d = cur(), moved = new Set(ns);
+    for (const n of ns) if (KINDS[n.kind].container) for (const m of d.nodes) if (m.kind !== 'port' && contains(n, m)) moved.add(m);
+    for (const n of moved) { n.x += arrows[0] * step; n.y += arrows[1] * step; }
+    render(); commitSoon(); ev.preventDefault();
+  }
+});
+document.addEventListener('keyup', ev => { if (ev.key === ' ') { ui.space = false; updateCursor(); } });
+window.addEventListener('blur', () => { ui.space = false; updateCursor(); });
+document.addEventListener('pointerdown', ev => { if (!ev.target.closest('.menu') && !ev.target.closest('[data-menu]')) hideMenus(); });
+window.addEventListener('resize', () => render());
+
+/* ================= toolbar ================= */
+
+function setupToolbar() {
+  document.querySelectorAll('[data-icon]').forEach(el => { el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)); });
+
+  const newMenu = $('#new-menu');
+  for (const [type, t] of Object.entries(DIAGRAM_TYPES)) {
+    newMenu.append(mk('button', { class: 'menu-item', onclick: () => { hideMenus(); createDiagram(type); } },
+      mk('span', { class: 'badge', style: `--c:${t.color}`, text: t.short }), mk('span', { text: t.label })));
+  }
+  const toggleNew = ev => {
+    ev.stopPropagation();
+    const r = ev.currentTarget.getBoundingClientRect(), open = newMenu.classList.contains('hidden');
+    hideMenus();
+    if (open) { newMenu.classList.remove('hidden'); newMenu.style.left = r.left + 'px'; newMenu.style.top = (r.bottom + 4) + 'px'; }
+  };
+  $('#btn-new').addEventListener('click', toggleNew);
+  $('#btn-new-side').addEventListener('click', toggleNew);
+
+  $('#btn-undo').onclick = undo;
+  $('#btn-redo').onclick = redo;
+  $('#btn-zoom-in').onclick = () => zoomCenter(1.2);
+  $('#btn-zoom-out').onclick = () => zoomCenter(1 / 1.2);
+  $('#zoom-label').onclick = () => { const r = svg.getBoundingClientRect(), v = view(); zoomAt(1 / v.k, r.width / 2, r.height / 2); };
+  $('#btn-fit').onclick = fitView;
+  $('#btn-grid').onclick = () => { const d = cur(); d.showGrid = d.showGrid === false; commit(); render(); syncToggles(); renderPanel(); };
+  $('#btn-snap').onclick = () => { ui.snap = !ui.snap; syncToggles(); updateStatus(ui.snap ? 'Snap to grid on.' : 'Snap to grid off.'); };
+  document.querySelectorAll('[data-align]').forEach(b => { b.onclick = () => alignNodes(b.dataset.align); });
+  $('#btn-svg').onclick = exportSVG;
+  $('#btn-png').onclick = exportPNG;
+  $('#btn-save').onclick = saveProjectFile;
+  $('#btn-open').onclick = () => $('#file-input').click();
+  $('#file-input').addEventListener('change', ev => { const f = ev.target.files[0]; if (f) openProjectFile(f); ev.target.value = ''; });
+  $('#btn-examples').onclick = () => {
+    if (!confirm(tr('Replace the current project with the example project? (Save it first if you want to keep it.)'))) return;
+    loadProject(LANG === 'fr' ? exemplePortail() : makeExampleProject());
+  };
+  $('#btn-blank').onclick = () => {
+    if (!confirm(tr('Start a new empty project? (Save the current one first if you want to keep it.)'))) return;
+    const p = { name: 'New SysML project', diagrams: [] };
+    project = p;
+    createDiagram('bdd');
+    loadProject(project);
+  };
+  $('#project-name').onclick = () => {
+    const n = prompt(tr('Project name'), project.name || '');
+    if (n && n.trim()) { project.name = n.trim(); commit(); renderExplorer(); }
+  };
+  $('#btn-help').onclick = () => $('#help').classList.remove('hidden');
+  $('#help').addEventListener('click', ev => { if (ev.target.id === 'help' || ev.target.closest('.close')) $('#help').classList.add('hidden'); });
+}
+
+function syncToggles() {
+  $('#btn-grid').classList.toggle('on', cur().showGrid !== false);
+  $('#btn-snap').classList.toggle('on', ui.snap);
+}
+
+/* ================= start ================= */
+
+(function init() {
+  const saved = loadLocal();
+  if (saved) {
+    project = saved.project;
+    ui.activeId = saved.activeId;
+    ui.views = saved.views || {};
+  } else {
+    project = LANG === 'fr' ? exemplePortail() : makeExampleProject();
+    ui.activeId = project.diagrams[0].id;
+  }
+  if (!project.diagrams.some(d => d.id === ui.activeId)) ui.activeId = project.diagrams[0].id;
+  translatePage();
+  setupToolbar();
+  setupTexte();
+  setupIA();
+  resetHistory();
+  renderAll();
+  syncToggles();
+  if (!saved || !saved.views || !saved.views[cur().id]) requestAnimationFrame(fitView);
+})();
+
+</script>
+</body>
+</html>
