@@ -1,46 +1,49 @@
 # SysML Studio
 
-Créer des diagrammes SysML dans le navigateur, sans installation. **[Ouvrir l'application](https://souilah-moha.github.io/sysml-studio/)**
+Décris ton système : les cinq diagrammes SysML se créent. **[Ouvrir l'application](https://souilah-moha.github.io/sysml-studio/)**
 
-*Free in-browser SysML editor. Write a few lines, get a diagram. English interface available (EN button).*
+*Free SysML diagram app. Describe a system, answer five questions or connect an AI. English interface included.*
 
-## Le plus rapide : décrire son système
+## Comment ça marche
 
-1. Clique sur **Décrire avec l'IA** et explique ton système avec tes mots.
-2. Choisis Claude, ChatGPT ou Gemini. La demande complète est déjà copiée : colle-la.
-3. Colle la réponse dans SysML Studio. Les quatre diagrammes se dessinent.
+Tu décris le système une seule fois. Chaque question donne un diagramme :
 
-Avec ta propre clé Gemini, tout se fait en un clic. Relis toujours le résultat : une IA peut se tromper.
-
-## Sans IA : écrire du texte
-
-Bouton **Depuis du texte**, puis par exemple :
-
-```
-Télécommande -> Carte : ordre
-Carte -> Moteur : tension
-Moteur -> Vantail : couple
-```
-
-Le diagramme se place tout seul. Tu peux ensuite tout déplacer et modifier.
-
-| Diagramme | Exemple de ligne |
+| Question | Diagramme |
 |---|---|
-| Cas d'utilisation | `Habitant -> Ouvrir le portail` |
-| Exigences | `1.1 Rapidité : L'ouverture doit durer moins de 15 s.` |
-| Définition de blocs (BDD) | `Portail : Carte, Moteur, Capteur` |
-| Blocs internes (IBD) | `Carte -> Moteur : tension` |
+| Qui l'utilise ? | Cas d'utilisation (uc) |
+| Que doit-il faire ? | Exigences (req) |
+| De quoi est-il fait ? | Définition de blocs (bdd) |
+| Qu'est-ce qui circule ? | Blocs internes (ibd), avec énergie, information et matière |
+| Comment il réagit ? | États (stm) |
+
+Un composant renommé change dans tous les diagrammes. La liste **À vérifier** signale les oublis, par exemple une exigence sans composant.
+
+## Avec une IA
+
+Écris « Ajoute un capteur de pluie relié à la carte » : le système change, et tu peux annuler.
+
+- **OpenRouter** : tu te connectes sur leur site, sans copier de clé. Les modèles gratuits ont une limite par jour.
+- **Gemini** : tu colles ta propre clé.
+- **Sans connexion** : l'application prépare la demande pour Claude, ChatGPT ou Gemini, puis tu colles la réponse.
+
+La clé reste dans ton navigateur. Relis toujours le résultat : une IA peut se tromper.
 
 ## Autres fonctions
 
-- Glisser-déposer, thèmes, alignement, annulation
-- Export SVG et PNG, projet en `.json`
-- Interface en français ou en anglais
-- Le projet reste dans ton navigateur ; seule ta description est envoyée à l'IA que tu choisis
+- Déplacer les blocs à la souris ou au doigt, zoomer, annuler
+- Exporter en PNG, SVG, ou les cinq diagrammes en PDF
+- Installer l'application et l'utiliser sans Internet (sauf l'IA)
 
 ## Limites
 
-L'application dessine quatre types de diagrammes. Elle ne vérifie pas toutes les règles de la norme. Pour un vrai modèle complet, voir [Gaphor](https://github.com/gaphor/gaphor) (libre). Elle est faite pour un écran d'ordinateur.
+- Ce n'est pas un outil SysML complet : pas de diagramme de séquence, d'activité ni paramétrique. Pour cela, voir [Gaphor](https://github.com/gaphor/gaphor) (libre).
+- Les fichiers de la première version ne s'ouvrent pas ici.
+
+## Fichiers
+
+`moteur.js` : le modèle et le dessin. `ia.js` : la connexion à l'IA. `app.js` : l'interface. Aucune bibliothèque.
+
+Le code a été entièrement réécrit pour cette version (décembre 2026). Licence MIT. Police Archivo : licence OFL (`LICENCE-archivo.txt`).
 
 ## Auteur
 
